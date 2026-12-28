@@ -111,18 +111,29 @@ def import_csv(file: UploadFile, replace: bool = False, x_app: str = Header(""))
     return {"imported": len(rows)}
 
 @app.post("/api/add")
-def add(set_code: str, num: str, binder: str = "Unsorted", finish: str = "normal",
-        qty: int = 1, x_app: str = Header("")):
+def add(sid: str, binder: str = "My cards", finish: str = "normal", x_app: str = Header("")):
     guard(x_app)
+    binder = binder.strip() or "My cards"
     try:
-        d = scryfall(f"/cards/{urllib.parse.quote(set_code.lower())}/{urllib.parse.quote(num)}")
+        d = scryfall("/cards/" + urllib.parse.quote(sid, safe=""))
     except urllib.error.HTTPError:
-        raise HTTPException(404, "No card with that set code and number")
+        raise HTTPException(404, "Card not found")
     with db() as c:
         save(c, d)
-        c.execute("INSERT INTO items(sid,binder,finish,condition,qty,paid) VALUES(?,?,?,'near_mint',?,0)",
-                  (d["id"], binder, finish, max(qty, 1)))
+        row = c.execute("SELECT id FROM items WHERE sid=? AND binder=? AND finish=? AND condition='near_mint'",
+                        (d["id"], binder, finish)).fetchone()
+        if row:
+            c.execute("UPDATE items SET qty=qty+1 WHERE id=?", (row["id"],))
+        else:
+            c.execute("INSERT INTO items(sid,binder,finish,condition,qty,paid) VALUES(?,?,?,'near_mint',1,0)",
+                      (d["id"], binder, finish))
     return {"name": d["name"]}
+
+@app.post("/api/items/{item_id}/qty")
+def set_qty(item_id: int, qty: int, x_app: str = Header("")):
+    guard(x_app)
+    with db() as c:
+        c.execute("UPDATE items SET qty=? WHERE id=?", (max(qty, 1), item_id))
 
 @app.delete("/api/items/{item_id}")
 def remove(item_id: int, x_app: str = Header("")):

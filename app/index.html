@@ -26,20 +26,22 @@ button{cursor:pointer}.primary{background:var(--brass);color:var(--bg);border-co
 dialog{background:var(--panel);color:var(--ink);border:0;border-radius:14px;padding:1.2rem;width:min(340px,92vw)}
 dialog::backdrop{background:#000a}dialog form{display:grid;gap:.7rem}dialog img{width:100%;border-radius:12px}
 @media(max-width:700px){body{display:block}aside{display:flex;overflow-x:auto;gap:.3rem;align-items:center;padding:.6rem}h1{margin:0;font-size:1.2rem}aside button{width:auto;white-space:nowrap}#binders{display:flex}main{padding:1rem}}
+dialog.wide{width:min(900px,96vw);height:90vh}
+.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:.8rem}.cards button{padding:.35rem .6rem;margin:.3rem .3rem 0 0}.cards small{display:block}
 </style>
-<aside><h1>Binderkeep</h1><nav id="binders"></nav></aside>
+<aside><h1>Binderkeep</h1><nav id="binders"></nav><button id="openImport">Import a CSV</button></aside>
 <main>
 <header><div><div id="value">US$0.00</div><div id="stats"></div></div>
-<div><button id="openImport">Import CSV</button> <button class="primary" id="openAdd">Add card</button></div></header>
+<div><button class="primary" id="openAdd">Add cards</button></div></header>
 <div class="bar"><input id="q" type="search" placeholder="Search your cards" aria-label="Search your cards">
 <select id="sort" aria-label="Sort"><option value="name">Name A–Z</option><option value="price">Price, high to low</option><option value="new">Recently added</option></select></div>
 <p id="msg" role="status"></p><div id="grid"></div><p><button id="more">Show more</button></p>
 </main>
 <dialog id="impD"><form id="imp"><h2>Import CSV</h2><input type="file" name="file" accept=".csv" required>
 <label><input type="checkbox" id="replace"> Replace my whole collection</label><button class="primary">Import</button><button type="button" class="close">Cancel</button></form></dialog>
-<dialog id="addD"><form id="add"><h2>Add card</h2><input name="set_code" placeholder="Set code" required><input name="num" placeholder="Card number" required>
-<input name="binder" placeholder="Binder" value="Unsorted" required><select name="finish" aria-label="Finish"><option>normal</option><option>foil</option><option>etched</option></select>
-<input name="qty" type="number" min="1" value="1" aria-label="Quantity"><button class="primary">Add card</button><button type="button" class="close">Cancel</button></form></dialog>
+<dialog id="addD" class="wide"><div class="bar"><input id="find" type="search" placeholder="Type a card name" aria-label="Card name">
+<input id="into" list="bl" aria-label="Add to binder" value="My cards"><datalist id="bl"></datalist><button class="close">Done</button></div>
+<p id="found" role="status">Search, then tap to add. Type a new binder name to start one.</p><div id="results" class="cards"></div></dialog>
 <dialog id="cardD"></dialog>
 <script>
 const $=s=>document.querySelector(s);let items=[],binder='',limit=120,timer;
@@ -56,18 +58,29 @@ list.sort((a,b)=>sort==='price'?(b.price||0)-(a.price||0):sort==='new'?b.id-a.id
 $('#value').textContent=money(list.reduce((s,i)=>s+i.qty*(i.price||0),0));
 $('#stats').textContent=`${list.reduce((s,i)=>s+i.qty,0)} cards in ${list.length} entries`;
 $('#grid').replaceChildren(...list.slice(0,limit).map(tile));
-if(!items.length)$('#grid').textContent='No cards yet. Import a CSV or add your first card.';
+if(!items.length){const b=el('button','Add your first card','primary');b.onclick=openAdd;$('#grid').replaceChildren(el('p','Your collection starts here.'),b)}
 $('#more').hidden=list.length<=limit}
 function picture(src,name){const i=new Image();i.loading='lazy';i.alt=name||'Loading';if(src)i.src=src;return i}
 function tile(i){const b=el('button','','pocket');b.append(picture(i.image,i.name),el('span','×'+i.qty,'qty'),el('b',i.name||'Fetching…'),el('small',`${money(i.price||0)}${i.finish==='normal'?'':', '+i.finish}`));b.onclick=()=>show(i);return b}
-function show(i){const d=$('#cardD'),rm=el('button','Remove from collection'),x=el('button','Close');
+function show(i){const d=$('#cardD'),rm=el('button','Remove from collection'),step=el('p'),x=el('button','Close');
+for(const [label,n] of [['− One',i.qty-1],['+ One',i.qty+1]]){const b=el('button',label);b.disabled=n<1;b.onclick=async()=>{await api(`/api/items/${i.id}/qty?qty=${n}`,{method:'POST'});await load();show(items.find(x=>x.id===i.id))};step.append(b,' ')}
 rm.onclick=async()=>{if(!confirm('Remove this entry?'))return;await api('/api/items/'+i.id,{method:'DELETE'});d.close();load()};x.onclick=()=>d.close();
-d.replaceChildren(picture(i.image&&i.image.replace('/small/','/normal/'),i.name),el('h2',i.name),el('p',`${(i.set_code||'').toUpperCase()} #${i.num||''}, ${i.finish}, ${(i.condition||'').replaceAll('_',' ')}`),el('p',`${i.qty} in ${i.binder} at ${money(i.price||0)} each`),rm,' ',x);d.showModal()}
+d.replaceChildren(picture(i.image&&i.image.replace('/small/','/normal/'),i.name),el('h2',i.name),el('p',`${(i.set_code||'').toUpperCase()} #${i.num||''}, ${i.finish}, ${(i.condition||'').replaceAll('_',' ')}`),el('p',`${i.qty} in ${i.binder} at ${money(i.price||0)} each`),step,rm,' ',x);if(!d.open)d.showModal()}
 async function run(fn){try{$('#msg').textContent='Working…';$('#msg').textContent=await fn();await load()}catch(e){$('#msg').textContent=e.message}}
-$('#openImport').onclick=()=>$('#impD').showModal();$('#openAdd').onclick=()=>$('#addD').showModal();
+$('#openImport').onclick=()=>$('#impD').showModal();$('#openAdd').onclick=openAdd;
 document.querySelectorAll('.close').forEach(b=>b.onclick=()=>b.closest('dialog').close());
 $('#imp').onsubmit=e=>{e.preventDefault();const body=new FormData(e.target),rep=$('#replace').checked;$('#impD').close();run(async()=>`Imported ${(await api('/api/import?replace='+rep,{method:'POST',body})).imported} rows.`)};
-$('#add').onsubmit=e=>{e.preventDefault();const p=new URLSearchParams(new FormData(e.target));$('#addD').close();run(async()=>'Added '+(await api('/api/add?'+p,{method:'POST'})).name)};
+function openAdd(){if(binder)$('#into').value=binder;$('#bl').replaceChildren(...[...new Set(items.map(i=>i.binder))].map(n=>new Option(n)));$('#addD').showModal();$('#find').focus()}
+let wait,seq=0;
+$('#find').oninput=()=>{clearTimeout(wait);const n=++seq;wait=setTimeout(async()=>{const q=$('#find').value.trim();$('#results').replaceChildren();if(q.length<3){$('#found').textContent='Type at least 3 letters.';return}
+$('#found').textContent='Searching…';try{const r=await fetch('https://api.scryfall.com/cards/search?unique=prints&order=released&q='+encodeURIComponent(q+' game:paper'));if(n!==seq)return;
+if(r.status===404){$('#found').textContent='No cards match that name.';return}if(!r.ok)throw Error();const j=await r.json();if(n!==seq)return;
+$('#found').textContent=j.total_cards>60?'Showing 60 printings. Type more of the name to narrow it down.':`${j.total_cards} printings`;
+$('#results').replaceChildren(...j.data.slice(0,60).map(result))}catch{$('#found').textContent="Couldn't reach the card database. Try again."}},400)};
+function result(c){const d=el('div'),img=picture((c.image_uris||c.card_faces?.[0]?.image_uris||{}).small,c.name);img.style.width='100%';d.append(img,el('small',`${c.set_name} #${c.collector_number}`));
+for(const f of c.finishes){const finish=f==='nonfoil'?'normal':f,p=c.prices[f==='nonfoil'?'usd':'usd_'+f],b=el('button',`Add ${finish}${p?' $'+p:''}`);
+b.onclick=async()=>{b.disabled=true;try{await api('/api/add?'+new URLSearchParams({sid:c.id,finish,binder:$('#into').value}),{method:'POST'});$('#found').textContent=`Added ${c.name} (${finish}).`;await load()}catch(e){$('#found').textContent=e.message}b.disabled=false};d.append(b)}
+return d}
 $('#q').oninput=$('#sort').onchange=()=>{limit=120;draw()};$('#more').onclick=()=>{limit+=120;draw()};
 load();
 </script>
