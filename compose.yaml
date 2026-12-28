@@ -1,0 +1,6 @@
+services:
+  binderkeep:
+    image: ghcr.io/YOUR_GITHUB_NAME/binderkeep:latest
+    ports: ["8590:8000"]
+    volumes: ["./data:/data"]
+    restart: unless-stopped

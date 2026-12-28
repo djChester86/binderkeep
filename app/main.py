@@ -1,0 +1,131 @@
+import csv, io, json, os, sqlite3, threading, time
+import urllib.error, urllib.parse, urllib.request
+from contextlib import contextmanager
+from fastapi import FastAPI, UploadFile, HTTPException, Header
+from fastapi.responses import FileResponse
+
+DB = os.getenv("DB_PATH", "/data/binderkeep.db")
+HERE = os.path.dirname(__file__)
+app = FastAPI()
+lock = threading.Lock()
+
+@contextmanager
+def db():
+    c = sqlite3.connect(DB, timeout=30)
+    c.row_factory = sqlite3.Row
+    try:
+        with c:
+            yield c
+    finally:
+        c.close()
+
+with db() as c:
+    c.executescript("""
+    PRAGMA journal_mode=WAL;
+    CREATE TABLE IF NOT EXISTS items(id INTEGER PRIMARY KEY, sid TEXT, binder TEXT,
+      finish TEXT, condition TEXT, qty INTEGER, paid REAL);
+    CREATE TABLE IF NOT EXISTS cards(sid TEXT PRIMARY KEY, name TEXT, set_code TEXT,
+      num TEXT, image TEXT, usd REAL, usd_foil REAL, usd_etched REAL);
+    CREATE TABLE IF NOT EXISTS history(day TEXT PRIMARY KEY, value REAL);
+    """)
+
+def scryfall(path, body=None):
+    req = urllib.request.Request("https://api.scryfall.com" + path,
+        data=json.dumps(body).encode() if body else None,
+        headers={"User-Agent": "Binderkeep/0.1", "Accept": "application/json",
+                 "Content-Type": "application/json"})
+    time.sleep(0.6)  # stay under Scryfall's rate limits
+    with urllib.request.urlopen(req, timeout=30) as r:
+        return json.load(r)
+
+def save(c, d):
+    img = d.get("image_uris") or d.get("card_faces", [{}])[0].get("image_uris", {})
+    p = d.get("prices", {})
+    c.execute("INSERT OR REPLACE INTO cards VALUES(?,?,?,?,?,?,?,?)",
+        (d["id"], d["name"], d["set"], d["collector_number"], img.get("small"),
+         p.get("usd"), p.get("usd_foil"), p.get("usd_etched")))
+
+PRICE = "CASE i.finish WHEN 'foil' THEN c.usd_foil WHEN 'etched' THEN c.usd_etched ELSE c.usd END"
+
+def refresh(only_new=False):
+    with lock:
+        with db() as c:
+            q = "SELECT DISTINCT sid FROM items"
+            if only_new:
+                q += " WHERE sid NOT IN (SELECT sid FROM cards)"
+            ids = [r[0] for r in c.execute(q)]
+        for n in range(0, len(ids), 75):
+            data = scryfall("/cards/collection",
+                            {"identifiers": [{"id": i} for i in ids[n:n+75]]})
+            with db() as c:
+                for d in data["data"]:
+                    save(c, d)
+        with db() as c:
+            c.execute(f"""INSERT OR REPLACE INTO history SELECT date('now'),
+              COALESCE(SUM(i.qty*{PRICE}),0) FROM items i JOIN cards c USING(sid)""")
+
+def daily():
+    while True:
+        try:
+            refresh()
+        except Exception as e:
+            print("price refresh failed:", e)
+        time.sleep(86400)
+
+threading.Thread(target=daily, daemon=True).start()
+
+def guard(x_app):
+    if x_app != "binderkeep":  # blocks cross-site form posts
+        raise HTTPException(403)
+
+@app.get("/")
+def index():
+    return FileResponse(os.path.join(HERE, "index.html"))
+
+@app.get("/api/collection")
+def collection():
+    with db() as c:
+        items = [dict(r) for r in c.execute(f"""SELECT i.*, c.name, c.set_code, c.num,
+          c.image, {PRICE} price FROM items i LEFT JOIN cards c USING(sid) ORDER BY c.name""")]
+        history = [dict(r) for r in c.execute("SELECT * FROM history ORDER BY day")]
+    return {"items": items, "history": history}
+
+@app.post("/api/import")
+def import_csv(file: UploadFile, replace: bool = False, x_app: str = Header("")):
+    guard(x_app)
+    rows = []
+    try:
+        for r in csv.DictReader(io.StringIO(file.file.read().decode("utf-8-sig"))):
+            if (r.get("Binder Type") or "").lower() == "list":
+                continue  # wishlists aren't owned cards
+            rows.append((r["Scryfall ID"], r.get("Binder Name") or "Unsorted",
+                (r.get("Foil") or "normal").lower(), r.get("Condition") or "",
+                int(r["Quantity"]), float(r.get("Purchase price") or 0)))
+    except (KeyError, ValueError, UnicodeDecodeError) as e:
+        raise HTTPException(400, f"Couldn't read that CSV: {e}")
+    with db() as c:
+        if replace:
+            c.execute("DELETE FROM items")
+        c.executemany("INSERT INTO items(sid,binder,finish,condition,qty,paid) VALUES(?,?,?,?,?,?)", rows)
+    threading.Thread(target=refresh, args=(True,), daemon=True).start()
+    return {"imported": len(rows)}
+
+@app.post("/api/add")
+def add(set_code: str, num: str, binder: str = "Unsorted", finish: str = "normal",
+        qty: int = 1, x_app: str = Header("")):
+    guard(x_app)
+    try:
+        d = scryfall(f"/cards/{urllib.parse.quote(set_code.lower())}/{urllib.parse.quote(num)}")
+    except urllib.error.HTTPError:
+        raise HTTPException(404, "No card with that set code and number")
+    with db() as c:
+        save(c, d)
+        c.execute("INSERT INTO items(sid,binder,finish,condition,qty,paid) VALUES(?,?,?,'near_mint',?,0)",
+                  (d["id"], binder, finish, max(qty, 1)))
+    return {"name": d["name"]}
+
+@app.delete("/api/items/{item_id}")
+def remove(item_id: int, x_app: str = Header("")):
+    guard(x_app)
+    with db() as c:
+        c.execute("DELETE FROM items WHERE id=?", (item_id,))

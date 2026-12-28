@@ -1,0 +1,37 @@
+<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Binderkeep</title>
+<style>
+:root{color-scheme:light dark;--bg:#eef1f4;--card:#fff;--ink:#17212e;--line:#c8d0da;--accent:#285c8f}
+@media(prefers-color-scheme:dark){:root{--bg:#131a23;--card:#1d2733;--ink:#e6ebf1;--line:#34404f;--accent:#83b8e8}}
+body{margin:0 auto;max-width:1100px;padding:1rem;background:var(--bg);color:var(--ink);font:16px system-ui,sans-serif}
+h1{font:700 2.4rem Georgia,serif;margin:.2rem 0}
+form,nav{display:flex;flex-wrap:wrap;gap:.5rem;margin:.8rem 0}
+input,select,button{font:inherit;padding:.45rem;background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:4px}
+#grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(146px,1fr));gap:.8rem;border-left:6px solid var(--accent);padding-left:.8rem}
+figure{margin:0;font-size:.85rem}figure img{width:100%;border-radius:7px}
+</style>
+<h1 id="total">Binderkeep</h1>
+<form id="imp"><input type="file" name="file" accept=".csv" required>
+<label><input type="checkbox" id="replace"> Replace collection</label><button>Import CSV</button></form>
+<form id="add"><input name="set_code" placeholder="Set code" required size="8"><input name="num" placeholder="Card number" required size="10">
+<input name="binder" placeholder="Binder" value="Unsorted"><select name="finish"><option>normal<option>foil<option>etched</select><button>Add card</button></form>
+<nav><select id="binder"></select><input id="q" placeholder="Search by name"></nav>
+<p id="msg" role="status"></p><div id="grid"></div>
+<script>
+const $=s=>document.querySelector(s);let items=[];
+async function api(url,opts={}){const r=await fetch(url,{...opts,headers:{'X-App':'binderkeep'}});const j=await r.json();if(!r.ok)throw Error(j.detail);return j}
+async function load(){items=(await api('/api/collection')).items;const b=$('#binder').value;
+$('#binder').replaceChildren(new Option('All binders',''),...[...new Set(items.map(i=>i.binder))].sort().map(n=>new Option(n,n)));$('#binder').value=b;draw()}
+function draw(){const b=$('#binder').value,q=$('#q').value.toLowerCase();
+const list=items.filter(i=>(!b||i.binder===b)&&(i.name||'').toLowerCase().includes(q));
+$('#total').textContent='US$'+list.reduce((s,i)=>s+i.qty*(i.price||0),0).toFixed(2);
+$('#grid').replaceChildren(...list.slice(0,300).map(i=>{const f=document.createElement('figure'),img=new Image(),c=document.createElement('figcaption'),x=document.createElement('button');
+img.src=i.image||'';img.alt=i.name||'Loading';img.loading='lazy';
+c.textContent=`${i.qty}× ${i.name||'Fetching…'} (${i.finish}) $${(i.price||0).toFixed(2)} `;
+x.textContent='Remove';x.onclick=async()=>{if(confirm('Remove this entry?')){await api('/api/items/'+i.id,{method:'DELETE'});load()}};
+c.append(x);f.append(img,c);return f}))}
+async function run(fn){try{$('#msg').textContent='Working…';$('#msg').textContent=await fn();await load()}catch(e){$('#msg').textContent=e.message}}
+$('#imp').onsubmit=e=>{e.preventDefault();run(async()=>{const r=await api('/api/import?replace='+$('#replace').checked,{method:'POST',body:new FormData(e.target)});return `Imported ${r.imported} rows. Card details are loading; refresh in a minute.`})};
+$('#add').onsubmit=e=>{e.preventDefault();run(async()=>'Added '+(await api('/api/add?'+new URLSearchParams(new FormData(e.target)),{method:'POST'})).name)};
+$('#binder').onchange=$('#q').oninput=draw;load();
+</script>
