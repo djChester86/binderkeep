@@ -31,9 +31,12 @@ with db() as c:
 
 with db() as c:  # upgrade existing databases
     have = [r[1] for r in c.execute("PRAGMA table_info(cards)")]
-    for col in ("type_line", "colors", "rarity", "set_name"):
+    for col in ("type_line", "colors", "rarity", "set_name", "cmc"):
         if col not in have:
             c.execute(f"ALTER TABLE cards ADD COLUMN {col} TEXT")
+
+with db() as c:
+    c.execute("CREATE TABLE IF NOT EXISTS binders(name TEXT PRIMARY KEY, color TEXT, icon TEXT)")
 
 def scryfall(path, body=None):
     req = urllib.request.Request("https://api.scryfall.com" + path,
@@ -47,11 +50,11 @@ def scryfall(path, body=None):
 def save(c, d):
     img = d.get("image_uris") or d.get("card_faces", [{}])[0].get("image_uris", {})
     p = d.get("prices", {})
-    c.execute("INSERT OR REPLACE INTO cards VALUES(?,?,?,?,?,?,?,?,?,?,?,?)",
+    c.execute("INSERT OR REPLACE INTO cards VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?)",
         (d["id"], d["name"], d["set"], d["collector_number"], img.get("small"),
          p.get("usd"), p.get("usd_foil"), p.get("usd_etched"), d.get("type_line") or d.get("card_faces", [{}])[0].get("type_line", ""),
          "".join(d.get("colors", d.get("card_faces", [{}])[0].get("colors", []))),
-         d.get("rarity"), d.get("set_name")))
+         d.get("rarity"), d.get("set_name"), d.get("cmc", 0)))
 
 PRICE = "CASE i.finish WHEN 'foil' THEN c.usd_foil WHEN 'etched' THEN c.usd_etched ELSE c.usd END"
 
@@ -94,9 +97,11 @@ def index():
 def collection():
     with db() as c:
         items = [dict(r) for r in c.execute(f"""SELECT i.*, c.name, c.set_code, c.num,
-          c.image, c.type_line, c.colors, c.rarity, c.set_name, {PRICE} price FROM items i LEFT JOIN cards c USING(sid) ORDER BY c.name""")]
+          c.image, c.type_line, c.colors, c.rarity, c.set_name, c.cmc, {PRICE} price FROM items i LEFT JOIN cards c USING(sid) ORDER BY c.name""")]
         history = [dict(r) for r in c.execute("SELECT * FROM history ORDER BY day")]
-    return {"items": items, "history": history}
+        c.execute("INSERT OR IGNORE INTO binders SELECT DISTINCT binder,'#a855f7','📘' FROM items")
+        binders = [dict(r) for r in c.execute("SELECT * FROM binders ORDER BY name")]
+    return {"items": items, "history": history, "binders": binders}
 
 ALIASES = {"qty": ("quantity", "count", "qty", "amount"), "name": ("name", "card name", "card"),
     "set": ("set code", "edition code", "set_code", "edition", "set"),
@@ -181,6 +186,7 @@ def clear(x_app: str = Header("")):
     with db() as c:
         c.execute("DELETE FROM items")
         c.execute("DELETE FROM history")
+        c.execute("DELETE FROM binders")
 
 @app.post("/api/add")
 def add(sid: str, binder: str = "My cards", finish: str = "normal", x_app: str = Header("")):
@@ -212,3 +218,33 @@ def remove(item_id: int, x_app: str = Header("")):
     guard(x_app)
     with db() as c:
         c.execute("DELETE FROM items WHERE id=?", (item_id,))
+
+@app.post("/api/binders")
+def save_binder(name: str, old: str = "", color: str = "#a855f7", icon: str = "📘", x_app: str = Header("")):
+    guard(x_app)
+    name = name.strip()
+    if not name:
+        raise HTTPException(400, "Give the binder a name")
+    with db() as c:
+        if name != old and c.execute("SELECT 1 FROM binders WHERE name=?", (name,)).fetchone():
+            raise HTTPException(400, "You already have a binder with that name")
+        if old:
+            c.execute("DELETE FROM binders WHERE name=?", (old,))
+            c.execute("UPDATE items SET binder=? WHERE binder=?", (name, old))
+        c.execute("INSERT INTO binders VALUES(?,?,?)", (name, color, icon))
+
+@app.delete("/api/binders")
+def delete_binder(name: str, move_to: str = "", x_app: str = Header("")):
+    guard(x_app)
+    with db() as c:
+        if move_to and move_to != name:
+            c.execute("UPDATE items SET binder=? WHERE binder=?", (move_to, name))
+        else:
+            c.execute("DELETE FROM items WHERE binder=?", (name,))
+        c.execute("DELETE FROM binders WHERE name=?", (name,))
+
+@app.post("/api/move")
+def move(ids: str, binder: str, x_app: str = Header("")):
+    guard(x_app)
+    with db() as c:
+        c.executemany("UPDATE items SET binder=? WHERE id=?", [(binder, int(i)) for i in ids.split(",")])
