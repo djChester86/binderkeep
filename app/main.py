@@ -29,6 +29,12 @@ with db() as c:
     CREATE TABLE IF NOT EXISTS history(day TEXT PRIMARY KEY, value REAL);
     """)
 
+with db() as c:  # upgrade existing databases
+    have = [r[1] for r in c.execute("PRAGMA table_info(cards)")]
+    for col in ("type_line", "colors", "rarity", "set_name"):
+        if col not in have:
+            c.execute(f"ALTER TABLE cards ADD COLUMN {col} TEXT")
+
 def scryfall(path, body=None):
     req = urllib.request.Request("https://api.scryfall.com" + path,
         data=json.dumps(body).encode() if body else None,
@@ -41,9 +47,11 @@ def scryfall(path, body=None):
 def save(c, d):
     img = d.get("image_uris") or d.get("card_faces", [{}])[0].get("image_uris", {})
     p = d.get("prices", {})
-    c.execute("INSERT OR REPLACE INTO cards VALUES(?,?,?,?,?,?,?,?)",
+    c.execute("INSERT OR REPLACE INTO cards VALUES(?,?,?,?,?,?,?,?,?,?,?,?)",
         (d["id"], d["name"], d["set"], d["collector_number"], img.get("small"),
-         p.get("usd"), p.get("usd_foil"), p.get("usd_etched")))
+         p.get("usd"), p.get("usd_foil"), p.get("usd_etched"), d.get("type_line") or d.get("card_faces", [{}])[0].get("type_line", ""),
+         "".join(d.get("colors", d.get("card_faces", [{}])[0].get("colors", []))),
+         d.get("rarity"), d.get("set_name")))
 
 PRICE = "CASE i.finish WHEN 'foil' THEN c.usd_foil WHEN 'etched' THEN c.usd_etched ELSE c.usd END"
 
@@ -86,7 +94,7 @@ def index():
 def collection():
     with db() as c:
         items = [dict(r) for r in c.execute(f"""SELECT i.*, c.name, c.set_code, c.num,
-          c.image, {PRICE} price FROM items i LEFT JOIN cards c USING(sid) ORDER BY c.name""")]
+          c.image, c.type_line, c.colors, c.rarity, c.set_name, {PRICE} price FROM items i LEFT JOIN cards c USING(sid) ORDER BY c.name""")]
         history = [dict(r) for r in c.execute("SELECT * FROM history ORDER BY day")]
     return {"items": items, "history": history}
 
