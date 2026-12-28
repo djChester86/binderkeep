@@ -98,25 +98,89 @@ def collection():
         history = [dict(r) for r in c.execute("SELECT * FROM history ORDER BY day")]
     return {"items": items, "history": history}
 
+ALIASES = {"qty": ("quantity", "count", "qty", "amount"), "name": ("name", "card name", "card"),
+    "set": ("set code", "edition code", "set_code", "edition", "set"),
+    "num": ("collector number", "card number", "collector_number"),
+    "finish": ("foil", "finish", "printing"), "sid": ("scryfall id", "scryfall_id"),
+    "binder": ("binder name", "binder", "folder name"), "condition": ("condition",),
+    "paid": ("purchase price", "price bought", "my price", "price paid"), "type": ("binder type",)}
+
+def parse(text):
+    if text.lower().lstrip('"').startswith("sep="):
+        text = text.split("\n", 1)[1]
+    head = text.split("\n", 1)[0]
+    reader = csv.DictReader(io.StringIO(text), delimiter=max(",;\t", key=head.count))
+    for line, raw in enumerate(reader, 2):
+        low = {(k or "").strip().lower(): (v or "").strip() for k, v in raw.items() if k}
+        r = {key: next((low[n] for n in names if low.get(n)), "") for key, names in ALIASES.items()}
+        r["line"] = line
+        yield r
+
+def keys(name, code, num):
+    name = name.split(" //")[0].lower()
+    return [k for k in ((code, num) if code and num else None, (name, code) if name and code else None,
+                        name or None) if k]
+
 @app.post("/api/import")
 def import_csv(file: UploadFile, replace: bool = False, x_app: str = Header("")):
     guard(x_app)
-    rows = []
     try:
-        for r in csv.DictReader(io.StringIO(file.file.read().decode("utf-8-sig"))):
-            if (r.get("Binder Type") or "").lower() == "list":
-                continue  # wishlists aren't owned cards
-            rows.append((r["Scryfall ID"], r.get("Binder Name") or "Unsorted",
-                (r.get("Foil") or "normal").lower(), r.get("Condition") or "",
-                int(r["Quantity"]), float(r.get("Purchase price") or 0)))
-    except (KeyError, ValueError, UnicodeDecodeError) as e:
-        raise HTTPException(400, f"Couldn't read that CSV: {e}")
+        rows = [r for r in parse(file.file.read().decode("utf-8-sig")) if r["type"].lower() != "list"]
+    except (UnicodeDecodeError, csv.Error, IndexError):
+        raise HTTPException(400, "That file isn't a readable UTF-8 CSV")
+    if not any(r["name"] or r["sid"] for r in rows):
+        raise HTTPException(400, "No card names found. The first line needs a Name column. Try the template.")
+    wanted = {}
+    for r in rows:
+        if r["sid"]:
+            continue
+        code = r["set"].lower() if 2 <= len(r["set"]) <= 6 and " " not in r["set"] else ""
+        name = r["name"].split(" //")[0]
+        if code and r["num"]:
+            ident = {"set": code, "collector_number": r["num"]}
+        elif name:
+            ident = {"name": name, "set": code} if code else {"name": name}
+        else:
+            continue
+        r["keys"] = keys(name, code, r["num"])[:1]
+        wanted[r["keys"][0]] = ident
+    found, idents = {}, list(wanted.values())
+    try:
+        for n in range(0, len(idents), 75):
+            for d in scryfall("/cards/collection", {"identifiers": idents[n:n+75]})["data"]:
+                for k in keys(d["name"], d["set"], d["collector_number"]):
+                    found.setdefault(k, d["id"])
+    except urllib.error.URLError:
+        raise HTTPException(502, "Couldn't reach the card database. Nothing was changed.")
+    good, missed = [], []
+    for r in rows:
+        sid = r["sid"] or next((found[k] for k in r.get("keys", []) if k in found), None)
+        try:
+            qty = int(r["qty"] or 1)
+            paid = float(r["paid"].replace("$", "").replace(",", "") or 0)
+        except ValueError:
+            sid = None
+        if not sid or qty < 1:
+            missed.append(f"line {r['line']}: {r['name'] or 'no name'}")
+            continue
+        finish = r["finish"].lower()
+        finish = "etched" if "etched" in finish else "foil" if finish in ("foil", "true", "yes") else "normal"
+        good.append((sid, r["binder"] or "My cards", finish, r["condition"] or "near_mint", qty, paid))
+    if not good:
+        raise HTTPException(400, "None of the rows matched a card. Nothing was changed.")
     with db() as c:
         if replace:
             c.execute("DELETE FROM items")
-        c.executemany("INSERT INTO items(sid,binder,finish,condition,qty,paid) VALUES(?,?,?,?,?,?)", rows)
+        c.executemany("INSERT INTO items(sid,binder,finish,condition,qty,paid) VALUES(?,?,?,?,?,?)", good)
     threading.Thread(target=refresh, args=(True,), daemon=True).start()
-    return {"imported": len(rows)}
+    return {"imported": len(good), "missed": missed}
+
+@app.delete("/api/collection")
+def clear(x_app: str = Header("")):
+    guard(x_app)
+    with db() as c:
+        c.execute("DELETE FROM items")
+        c.execute("DELETE FROM history")
 
 @app.post("/api/add")
 def add(sid: str, binder: str = "My cards", finish: str = "normal", x_app: str = Header("")):

@@ -1,9 +1,9 @@
 <!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Binderkeep</title>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@400;600;800&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@400;600;800&family=Inter:wght@400;700&family=Merriweather:wght@400;700&family=Cinzel:wght@600;800&display=swap">
 <style>
 :root{color-scheme:dark;--bg:#000;--panel:#110d18;--line:#2c2240;--ink:#f1edf8;--mute:#9d93b0;--accent:#a855f7}
-*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:15px 'Bricolage Grotesque',system-ui,sans-serif}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:15px var(--font,'Bricolage Grotesque'),system-ui,sans-serif}h1,h2,header b{font-family:var(--head,var(--font,'Bricolage Grotesque')),serif}
 header{position:sticky;top:0;z-index:1;display:flex;flex-wrap:wrap;gap:.3rem 2rem;align-items:center;padding:.7rem 1.2rem;background:var(--bg);border-bottom:1px solid var(--line)}
 header b{font-size:1.4rem;font-weight:800;color:var(--accent)}nav a{display:inline-block;padding:.5rem .9rem;color:var(--mute);text-decoration:none;border-bottom:3px solid transparent}
 nav a[aria-current]{color:var(--ink);border-color:var(--accent)}
@@ -16,23 +16,25 @@ button{cursor:pointer}button:hover{border-color:var(--accent)}:focus-visible{out
 .two{display:grid;grid-template-columns:1fr 1fr;gap:.8rem;margin-top:.8rem}
 .row{display:grid;grid-template-columns:110px 1fr 90px;gap:.6rem;align-items:center;width:100%;background:none;border:0;text-align:left;padding:.3rem}
 .row i{height:10px;border-radius:5px;background:var(--accent)}.row span:last-child{text-align:right;color:var(--mute)}
-.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(155px,1fr));gap:1rem}
+.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(var(--size,155px),1fr));gap:1rem}
 .tile{background:none;border:1px solid transparent;padding:.3rem;text-align:left;position:relative}
 img{width:100%;aspect-ratio:146/204;border-radius:8px;background:var(--line);display:block}
 .cards div button{margin:.3rem .3rem 0 0;padding:.3rem .5rem}
 dialog{background:var(--panel);color:var(--ink);border:1px solid var(--accent);border-radius:14px;width:min(340px,92vw)}dialog::backdrop{background:#000c}
 [hidden]{display:none!important}
 @media(max-width:700px){.stats,.two{grid-template-columns:1fr}.row{grid-template-columns:90px 1fr 75px}}
+label{display:grid;gap:.3rem;margin-bottom:.9rem}label select,label input{max-width:340px}pre{overflow:auto;background:var(--bg);padding:.7rem;border-radius:8px}
+.noprices .price{display:none!important}
 </style>
-<header><b>Binderkeep</b><nav><a href="#home">Home</a><a href="#search">Search</a><a href="#collection">Collection</a></nav></header>
+<header><b>Binderkeep</b><nav><a href="#home">Home</a><a href="#search">Search</a><a href="#collection">Collection</a><a href="#settings">Settings</a></nav></header>
 <main>
 <p id="msg" role="status"></p>
 <section id="home">
 <div class="bar" id="filters"></div>
-<div class="stats"><div class="box"><small>Total value</small><span class="big" id="value"></span></div><div class="box"><small>Cards owned</small><span class="big" id="count"></span></div><div class="box"><small>Unique cards</small><span class="big" id="unique"></span></div></div>
+<div class="stats"><div class="box price"><small>Total value</small><span class="big" id="value"></span></div><div class="box"><small>Cards owned</small><span class="big" id="count"></span></div><div class="box"><small>Unique cards</small><span class="big" id="unique"></span></div></div>
 <div class="two"><div class="box"><div class="bar"><select id="by" aria-label="Break down by"><option value="color">By color</option><option value="type">By card type</option><option value="rarity">By rarity</option><option value="set">By set</option><option value="binder">By binder</option></select>
 <select id="measure" aria-label="Measure"><option value="cards">Number of cards</option><option value="value">Value</option></select></div><div id="chart"></div><small>Tap a bar to filter the dashboard.</small></div>
-<div class="box"><b>Most valuable</b><div id="top"></div></div></div>
+<div class="box price"><b>Most valuable</b><div id="top"></div></div></div>
 </section>
 <section id="search" hidden>
 <div class="bar"><input id="find" class="grow" type="search" placeholder="Search by card name" aria-label="Card name"><input id="into" list="bl" value="My cards" aria-label="Add to binder"><datalist id="bl"></datalist></div>
@@ -41,13 +43,37 @@ dialog{background:var(--panel);color:var(--ink);border:1px solid var(--accent);b
 <section id="collection" hidden>
 <div class="bar"><input id="q" class="grow" type="search" placeholder="Search your collection" aria-label="Search your collection"><select id="binder" aria-label="Binder"></select>
 <select id="sort" aria-label="Sort"><option value="name">Name</option><option value="price">Highest price</option><option value="new">Recently added</option></select>
-<button id="import">Import a CSV</button><input type="file" id="file" accept=".csv" hidden></div>
+<button id="import">Import a CSV</button></div>
 <div id="grid" class="cards"></div><p><button id="more">Show more</button></p>
 </section>
+<section id="settings" hidden><div class="two"><div class="box"><h2>Appearance</h2>
+<label>Color theme<select data-set="theme"><option value="purple">Black and purple</option><option value="blue">Midnight blue</option><option value="green">Forest</option><option value="red">Ember</option><option value="light">Light</option></select></label>
+<label>Font<select data-set="font"><option value="Bricolage Grotesque">Bricolage</option><option value="Inter">Clean</option><option value="Merriweather">Book</option><option value="Cinzel">Fantasy headings</option></select></label>
+<label>Card size<select data-set="size"><option value="125px">Small</option><option value="155px">Medium</option><option value="220px">Large</option></select></label>
+<label>Prices<select data-set="prices"><option value="show">Show</option><option value="hide">Hide</option></select></label></div>
+<div class="box"><h2>Preferences</h2>
+<label>Start page<select data-set="start"><option value="home">Home</option><option value="search">Search</option><option value="collection">Collection</option></select></label>
+<label>Sort collection by<select data-set="sort"><option value="name">Name</option><option value="price">Highest price</option><option value="new">Recently added</option></select></label>
+<label>Default binder<input data-set="binder"></label>
+<label>Currency label<input data-set="currency"></label>
+<label>Exchange rate from US dollars (1 keeps US prices)<input data-set="rate" type="number" min="0.0001" step="any"></label>
+<small>Settings are saved in this browser only.</small></div></div>
+<div class="box" style="margin-top:.8rem"><h2>Your data</h2><button id="export">Export collection as CSV</button> <button id="wipe">Delete collection</button></div></section>
 </main><dialog id="card"></dialog>
+<dialog id="imp" style="width:min(560px,94vw)"><h2>Import a CSV</h2>
+<label>Where is your file from?<select id="source"><option value="ManaBox">ManaBox</option><option value="Moxfield">Moxfield</option><option value="Deckbox">Deckbox</option><option value="Dragon Shield">Dragon Shield</option><option value="other">Another app or my own spreadsheet</option></select></label>
+<p id="help"></p><div id="generic"><pre>Name,Set code,Collector number,Quantity,Foil,Binder name
+Sol Ring,,,1,,My cards</pre><p><small>Only Name is required. Set code and Collector number pick the exact printing.</small></p><button id="template">Download template</button></div>
+<label style="margin-top:.9rem">CSV file<input type="file" id="file" accept=".csv"></label><label>What should happen?<select id="mode"><option value="false">Add to my collection</option><option value="true">Replace my collection</option></select></label>
+<p id="report" role="status"></p><button id="go">Import</button> <button id="shut">Close</button></dialog>
 <script>
 const $=s=>document.querySelector(s);let items=[],limit=120,wait,seq=0,timer;const filter={};
-const money=n=>'US$'+n.toLocaleString('en-CA',{minimumFractionDigits:2,maximumFractionDigits:2});
+const defaults={theme:'purple',font:'Bricolage Grotesque',size:'155px',prices:'show',start:'home',sort:'name',binder:'My cards',currency:'US$',rate:'1'};
+const prefs={...defaults};try{Object.assign(prefs,JSON.parse(localStorage.getItem('binderkeep')||'{}'))}catch{}
+const themes={purple:['#000','#110d18','#2c2240','#f1edf8','#9d93b0','#a855f7'],blue:['#050b16','#0e1a2e','#1f3355','#eaf1fc','#8da2c0','#4f9cff'],green:['#06100b','#0f1f16','#23402f','#ebf5ee','#8fab99','#3ecf7a'],red:['#100707','#1f100f','#46221f','#fbeeec','#b89592','#ff6b4a'],light:['#f6f7f9','#fff','#d5d9e0','#171a20','#5a6270','#6d28d9']};
+function apply(){const s=document.documentElement.style;['--bg','--panel','--line','--ink','--mute','--accent'].forEach((v,n)=>s.setProperty(v,(themes[prefs.theme]||themes.purple)[n]));
+s.colorScheme=prefs.theme==='light'?'light':'dark';const fantasy=prefs.font==='Cinzel';s.setProperty('--font',`'${fantasy?'Bricolage Grotesque':prefs.font}'`);s.setProperty('--head',`'${prefs.font}'`);s.setProperty('--size',prefs.size);document.body.classList.toggle('noprices',prefs.prices==='hide')}
+const money=n=>prefs.currency+(n*(+prefs.rate||1)).toLocaleString('en-CA',{minimumFractionDigits:2,maximumFractionDigits:2});
 const el=(t,text,cls)=>{const e=document.createElement(t);if(text!=null)e.textContent=text;if(cls)e.className=cls;return e};
 const sum=(list,f)=>list.reduce((s,i)=>s+f(i),0),worth=i=>i.qty*(i.price||0),cap=s=>s?s[0].toUpperCase()+s.slice(1):'Unknown';
 const colors={W:'White',U:'Blue',B:'Black',R:'Red',G:'Green'};
@@ -63,7 +89,7 @@ const b=el('button','Clear filters');b.onclick=()=>{for(const k in filter)delete
 for(const k in dims){const s=$('#f-'+k);options(s,items.map(dims[k]),s.dataset.all);filter[k]=s.value}
 const shown=items.filter(i=>Object.keys(dims).every(k=>!filter[k]||dims[k](i)===filter[k]));
 $('#value').textContent=money(sum(shown,worth));$('#count').textContent=sum(shown,i=>i.qty);$('#unique').textContent=new Set(shown.map(i=>i.name)).size;
-const by=$('#by').value,byValue=$('#measure').value==='value',groups={};
+const by=$('#by').value,byValue=prefs.prices!=='hide'&&$('#measure').value==='value',groups={};
 for(const i of shown){const k=dims[by](i);groups[k]=(groups[k]||0)+(byValue?worth(i):i.qty)}
 const rows=Object.entries(groups).sort((a,b)=>b[1]-a[1]).slice(0,12),max=rows[0]?.[1]||1;
 $('#chart').replaceChildren(...rows.map(([k,n])=>{const r=el('button',null,'row'),bar=el('i');bar.style.width=n/max*100+'%';r.append(el('span',k),bar,el('span',byValue?money(n):n));r.onclick=()=>{$('#f-'+by).value=k;filter[by]=k;draw()};return r}));
@@ -72,25 +98,35 @@ $('#top').replaceChildren(...[...shown].sort((a,b)=>(b.price||0)-(a.price||0)).s
 options($('#binder'),items.map(i=>i.binder),'All binders');$('#bl').replaceChildren(...[...new Set(items.map(i=>i.binder))].map(n=>new Option(n)));
 const q=$('#q').value.toLowerCase(),b=$('#binder').value,sort=$('#sort').value;
 const list=items.filter(i=>(!b||i.binder===b)&&(i.name||'').toLowerCase().includes(q)).sort((x,y)=>sort==='price'?(y.price||0)-(x.price||0):sort==='new'?y.id-x.id:(x.name||'').localeCompare(y.name||''));
-$('#grid').replaceChildren(...list.slice(0,limit).map(i=>{const t=el('button',null,'tile');t.append(picture(i.image,i.name),el('b',i.name||'Loading…'),el('small',`×${i.qty}, ${money(i.price||0)}${i.finish==='normal'?'':', '+i.finish}`));t.onclick=()=>show(i);return t}));
+$('#grid').replaceChildren(...list.slice(0,limit).map(i=>{const t=el('button',null,'tile');t.append(picture(i.image,i.name),el('b',i.name||'Loading…'),el('small',`×${i.qty}${i.finish==='normal'?'':', '+i.finish}`),el('small',money(i.price||0),'price'));t.onclick=()=>show(i);return t}));
 if(!list.length)$('#grid').textContent='No cards here yet.';$('#more').hidden=list.length<=limit}
 function picture(src,name){const i=new Image();i.loading='lazy';i.alt=name||'Card';if(src)i.src=src;return i}
 function show(i){const d=$('#card'),row=el('p');const button=(label,fn)=>{const b=el('button',label);b.onclick=fn;row.append(b,' ');return b};
 const setQty=n=>async()=>{await api(`/api/items/${i.id}/qty?qty=${n}`,{method:'POST'});await load();show(items.find(x=>x.id===i.id))};
 button('− One',setQty(i.qty-1)).disabled=i.qty<2;button('+ One',setQty(i.qty+1));
 button('Remove',async()=>{if(!confirm('Remove this entry?'))return;await api('/api/items/'+i.id,{method:'DELETE'});d.close();load()});button('Close',()=>d.close());
-d.replaceChildren(picture(i.image?.replace('/small/','/normal/'),i.name),el('h2',i.name),el('p',`${i.set_name||''} #${i.num||''}. ${i.qty} in ${i.binder}, ${money(i.price||0)} each`),row);if(!d.open)d.showModal()}
+d.replaceChildren(picture(i.image?.replace('/small/','/normal/'),i.name),el('h2',i.name),el('p',`${i.set_name||''} #${i.num||''}. ${i.qty} in ${i.binder}${prefs.prices==='hide'?'':', '+money(i.price||0)+' each'}`),row);if(!d.open)d.showModal()}
 function result(c){const d=el('div'),finishes=el('div');d.append(picture((c.image_uris||c.card_faces?.[0]?.image_uris)?.small,c.name),el('small',`${c.set_name} #${c.collector_number}`),finishes);
-for(const f of c.finishes){const finish=f==='nonfoil'?'normal':f,p=c.prices[f==='nonfoil'?'usd':'usd_'+f],b=el('button',`Add ${finish}${p?' $'+p:''}`);
+for(const f of c.finishes){const finish=f==='nonfoil'?'normal':f,p=c.prices[f==='nonfoil'?'usd':'usd_'+f],b=el('button',`Add ${finish}${p&&prefs.prices!=='hide'?' '+money(+p):''}`);
 b.onclick=async()=>{b.disabled=true;try{await api('/api/add?'+new URLSearchParams({sid:c.id,finish,binder:$('#into').value}),{method:'POST'});$('#found').textContent=`Added ${c.name} (${finish}).`;await load()}catch(e){$('#found').textContent=e.message}b.disabled=false};finishes.append(b)}return d}
 $('#find').oninput=()=>{clearTimeout(wait);const n=++seq;wait=setTimeout(async()=>{const q=$('#find').value.trim();$('#results').replaceChildren();if(q.length<3){$('#found').textContent='Type at least 3 letters.';return}
 $('#found').textContent='Searching…';try{const r=await fetch('https://api.scryfall.com/cards/search?unique=prints&order=released&q='+encodeURIComponent(q+' game:paper'));if(n!==seq)return;
 if(r.status===404){$('#found').textContent='No cards match that name.';return}if(!r.ok)throw Error();const j=await r.json();if(n!==seq)return;
 $('#found').textContent=j.total_cards>60?'Showing 60 printings. Type more to narrow it down.':`${j.total_cards} printings`;$('#results').replaceChildren(...j.data.slice(0,60).map(result))}catch{$('#found').textContent="Couldn't reach the card database. Try again."}},400)};
-$('#import').onclick=()=>$('#file').click();
-$('#file').onchange=async()=>{const f=$('#file').files[0];if(!f)return;const body=new FormData();body.append('file',f);const replace=items.length>0&&confirm('OK replaces your whole collection with this file. Cancel adds the file to it.');
-try{const r=await api('/api/import?replace='+replace,{method:'POST',body});$('#msg').textContent=`Imported ${r.imported} rows.`;await load()}catch(e){$('#msg').textContent=e.message}$('#file').value=''};
-function route(){const page=['search','collection'].includes(location.hash.slice(1))?location.hash.slice(1):'home';for(const s of document.querySelectorAll('section'))s.hidden=s.id!==page;
+const help={ManaBox:'In ManaBox, export your collection as a CSV file.',Moxfield:'Open your collection on Moxfield, choose More, then Export CSV.',Deckbox:'Export your inventory from Deckbox as CSV. Cards are matched by name, so check the printings afterwards.','Dragon Shield':'Export your folder or inventory from Dragon Shield as CSV.',other:'Make a spreadsheet like this and save it as CSV.'};
+const source=()=>{$('#help').textContent=help[$('#source').value];$('#generic').hidden=$('#source').value!=='other'};$('#source').onchange=source;source();
+$('#import').onclick=()=>{$('#report').textContent='';$('#imp').showModal()};$('#shut').onclick=()=>$('#imp').close();
+function download(name,rows){const a=el('a');a.href=URL.createObjectURL(new Blob([rows.map(r=>r.map(v=>`"${String(v??'').replaceAll('"','""')}"`).join(',')).join('\n')],{type:'text/csv'}));a.download=name;a.click();URL.revokeObjectURL(a.href)}
+const head=['Name','Set code','Collector number','Quantity','Foil','Binder name'];
+$('#template').onclick=()=>download('binderkeep-template.csv',[head,['Sol Ring','','',1,'','My cards']]);
+$('#export').onclick=()=>download('binderkeep-collection.csv',[[...head,'Condition','Purchase price','Scryfall ID'],...items.map(i=>[i.name,i.set_code,i.num,i.qty,i.finish,i.binder,i.condition,i.paid,i.sid])]);
+$('#wipe').onclick=async()=>{if(prompt('This deletes every card. Type DELETE to confirm.')!=='DELETE')return;await api('/api/collection',{method:'DELETE'});await load();$('#msg').textContent='Collection deleted.'};
+$('#go').onclick=async()=>{const f=$('#file').files[0],out=$('#report');if(!f){out.textContent='Choose a CSV file first.';return}
+if($('#mode').value==='true'&&!confirm('Replace your whole collection with this file?'))return;const body=new FormData();body.append('file',f);$('#go').disabled=true;out.textContent='Importing. Large files can take a minute.';
+try{const r=await api('/api/import?replace='+$('#mode').value,{method:'POST',body});out.textContent=`Imported ${r.imported} rows.`+(r.missed.length?` ${r.missed.length} not matched: ${r.missed.slice(0,10).join('; ')}`:'');$('#file').value='';await load()}catch(e){out.textContent=e.message}$('#go').disabled=false};
+for(const c of document.querySelectorAll('[data-set]')){const k=c.dataset.set;c.value=prefs[k];c.onchange=()=>{prefs[k]=c.value.trim()||defaults[k];c.value=prefs[k];try{localStorage.setItem('binderkeep',JSON.stringify(prefs))}catch{}apply();if(k==='sort')$('#sort').value=prefs.sort;if(k==='binder')$('#into').value=prefs.binder;draw()}}
+apply();$('#sort').value=prefs.sort;$('#into').value=prefs.binder;
+function route(){const page=['home','search','collection','settings'].includes(location.hash.slice(1))?location.hash.slice(1):prefs.start;for(const s of document.querySelectorAll('section'))s.hidden=s.id!==page;
 for(const a of document.querySelectorAll('nav a'))a.hash==='#'+page?a.setAttribute('aria-current','page'):a.removeAttribute('aria-current');$('#msg').textContent=''}
 $('#by').onchange=$('#measure').onchange=$('#sort').onchange=draw;$('#binder').onchange=$('#q').oninput=()=>{limit=120;draw()};$('#more').onclick=()=>{limit+=120;draw()};
 onhashchange=route;route();load();
