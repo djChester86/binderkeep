@@ -1,6 +1,6 @@
 <!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Binderkeep</title>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@400;600;800&family=Inter:wght@400;700&family=Merriweather:wght@400;700&family=Cinzel:wght@600;800&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@400;600;800&family=Inter:wght@400;700&family=Merriweather:wght@400;700&family=Cinzel:wght@600;800&family=Sora:wght@800&display=swap">
 <style>
 :root{color-scheme:dark;--bg:#000;--panel:#110d18;--line:#2c2240;--ink:#f1edf8;--mute:#9d93b0;--accent:#a855f7}
 *{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:15px var(--font,'Bricolage Grotesque'),system-ui,sans-serif}h1,h2,header b{font-family:var(--head,var(--font,'Bricolage Grotesque')),serif}
@@ -27,19 +27,54 @@ label{display:grid;gap:.3rem;margin-bottom:.9rem;width:max-content;max-width:100
 button.row:hover{background:var(--line)}button.row:hover i{filter:brightness(1.35);height:14px}button.row[aria-pressed=true]{outline:2px solid var(--accent)}
 .chip{border-left:8px solid var(--c,var(--line))}.chip[aria-pressed=true],.tile[aria-pressed=true]{border-color:var(--accent);background:var(--line)}label select,label input{max-width:340px}pre{overflow:auto;background:var(--bg);padding:.7rem;border-radius:8px}
 .noprices .price{display:none!important}
+.logo{display:flex;align-items:center;gap:.6rem;text-decoration:none;background:#0b1220;border-radius:12px;padding:.35rem .9rem .35rem .4rem;font:800 1.25rem Sora,sans-serif;color:#fff}.logo em{font-style:normal;color:#fbbf24}
+.box{border-radius:20px;padding:1.3rem;box-shadow:0 10px 30px #0004}.stats .box:first-child{background:linear-gradient(135deg,color-mix(in srgb,var(--accent) 28%,var(--panel)),var(--panel) 70%)}.stats .box:first-child .big{color:var(--ink)}
+#top img,#top .thumb{width:38px}#top button{grid-template-columns:38px 1fr auto!important}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:1rem;margin-bottom:1rem}
+.fields{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:.9rem}.fields label{width:auto;margin:0;align-content:start;font-size:.9rem}.fields input,.fields select{width:100%;max-width:none}
+.pair{display:flex;gap:.4rem}summary{cursor:pointer;font-weight:600;padding:.4rem 0}details .fields{margin-top:.8rem}
+.checks{display:flex;flex-wrap:wrap;gap:1.2rem;margin:.9rem 0}.checks label{display:flex;margin:0;align-items:center}
+.mana{display:flex;flex-wrap:wrap;gap:.4rem}.mana button{padding:3px;border-radius:50%;border:2px solid transparent;opacity:.45;line-height:0}.mana img{width:30px;height:30px;aspect-ratio:1;background:none}.mana button[aria-pressed=true]{opacity:1;border-color:var(--accent)}
+.owned{position:absolute;top:.7rem;left:.7rem;background:#0f766e;color:#fff;border-radius:99px;padding:.15rem .6rem;font-weight:600}
+dialog{padding:1.3rem;border-radius:20px}
+.ok{text-align:center;display:grid;justify-items:center;gap:.4rem;color:#22c55e}.ok svg{animation:pop .35s ease-out}.ok circle{fill:#22c55e22;stroke:#22c55e;stroke-width:3}.ok path{fill:none;stroke:#22c55e;stroke-width:5;stroke-linecap:round;stroke-dasharray:40;animation:tick .45s .15s both}
+@keyframes pop{from{transform:scale(.3)}70%{transform:scale(1.12)}}@keyframes tick{from{stroke-dashoffset:40}to{stroke-dashoffset:0}}
+@media(prefers-reduced-motion:reduce){.ok *{animation:none!important}}
+.shelf{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:.8rem;margin:.8rem 0}
+.binder{text-align:left;border-radius:6px 16px 16px 6px;border-left:14px solid var(--c);padding:.9rem;background:linear-gradient(120deg,color-mix(in srgb,var(--c) 22%,var(--panel)),var(--panel))}.binder span{display:block;font-size:1.8rem}.binder[aria-pressed=true]{outline:2px solid var(--accent)}.binder.new{border:2px dashed var(--line);text-align:center}
+.all{width:100%;text-align:left;font-weight:600;padding:1rem;border-radius:14px}.all[aria-pressed=true]{border-color:var(--accent)}
+.strip{display:flex;gap:.6rem;overflow-x:auto;padding-top:.8rem}.strip button{flex:0 0 100px;padding:0;background:none;border:0}
+.curve{display:flex;align-items:flex-end;gap:.4rem;height:140px}.curve div{flex:1;text-align:center;font-size:.8rem;color:var(--mute)}.curve i{display:block;background:var(--accent);border-radius:5px 5px 0 0}
+.face{position:relative}.pill,.foil{position:absolute;background:#000b;color:#fff;border-radius:99px;padding:.15rem .5rem;font-weight:600;font-size:.85rem}.pill{bottom:.4rem}.foil{top:.4rem;right:.4rem;color:#fbbf24;border:1px solid #fbbf24}
+.meta{display:flex;gap:.4rem;align-items:center;flex-wrap:wrap;margin-top:.3rem;color:#a3a3a3;font-size:.85rem}.seticon{width:18px;height:18px;-webkit-mask:var(--i) center/contain no-repeat;mask:var(--i) center/contain no-repeat}.up{color:#22c55e}.down{color:#ef4444}
+.holder{position:relative}.holder .binder{width:100%;height:100%}.dots{position:absolute;top:.5rem;right:.5rem;width:32px;height:32px;padding:0;border-radius:50%;background:#0009;color:#fff;font-weight:800}
+.icons{display:grid;grid-template-columns:repeat(6,1fr);gap:.4rem;margin:.4rem 0 1rem}.icons button{font-size:1.4rem;padding:.3rem}.icons button[aria-pressed=true]{border-color:var(--accent);background:var(--line)}
 </style>
-<header><b>Binderkeep</b><nav><a href="#home">Home</a><a href="#search">Search</a><a href="#collection">Collection</a><a href="#settings">Settings</a></nav></header>
+<header><a class="logo" href="#home" aria-label="Binderkeep home"><svg width="34" height="34" viewBox="0 0 34 34"><rect width="34" height="34" rx="8" fill="#0f766e"/><path d="M9 5v24" stroke="#fbbf24" stroke-width="3"/><g fill="#fff"><rect x="14" y="7" width="6" height="9" rx="1"/><rect x="22" y="7" width="6" height="9" rx="1"/><rect x="14" y="18" width="6" height="9" rx="1"/></g><rect x="22" y="18" width="6" height="9" rx="1" fill="#fbbf24"/></svg><span>Binder<em>keep</em></span></a><nav><a href="#home">Home</a><a href="#search">Search</a><a href="#collection">Collection</a><a href="#settings">Settings</a></nav></header>
 <main>
 <p id="msg" role="status"></p>
 <section id="home">
 <div class="bar" id="filters"></div>
 <div class="stats"><div class="box price"><small>Total value</small><span class="big" id="value"></span></div><div class="box"><small>Cards owned</small><span class="big" id="count"></span></div><div class="box"><small>Unique cards</small><span class="big" id="unique"></span></div></div>
+<div class="two"><div class="box"><b>Value over time</b><div id="trend"></div></div><div class="box"><b>Mana curve</b><div id="curve"></div></div></div>
+<div class="box" style="margin-top:.8rem"><b>Recently added</b><div id="recent" class="strip"></div></div>
+<div class="box" style="margin-top:.8rem"><b>Your binders</b><div id="shelf" class="shelf"></div></div>
 <div class="two"><div class="box"><div class="bar"><select id="by" aria-label="Break down by"><option value="color">By color</option><option value="type">By card type</option><option value="rarity">By rarity</option><option value="set">By set</option><option value="binder">By binder</option></select>
 <select id="measure" aria-label="Measure"><option value="cards">Number of cards</option><option value="value">Value</option></select></div><div id="chart"></div><small>Tap a bar to filter the dashboard.</small></div>
 <div class="box price"><b>Most valuable</b><div id="top"></div></div></div>
 </section>
 <section id="search" hidden>
-<div class="bar"><input id="find" class="grow" type="search" placeholder="Search by card name" aria-label="Card name"><select id="s-set" aria-label="Set"><option value="">All sets</option></select><select id="s-c" aria-label="Color"></select><select id="s-t" aria-label="Type"></select><select id="s-r" aria-label="Rarity"></select></div>
+<form class="panel" id="sf">
+<div class="fields"><label>Card name<input id="find" type="search" placeholder="e.g. Sol Ring"></label><label>Set<select id="s-set"><option value="">All sets</option></select></label><label>Language<select id="s-lang"></select></label></div>
+<div class="checks"><label><input type="checkbox" id="s-group"> Group printings</label><label><input type="checkbox" id="s-legal" checked> Ignore not legal cards</label></div>
+<div class="mana" id="mana" role="group" aria-label="Colors"></div>
+<details><summary>More filters</summary><div class="fields">
+<label>Color match<select id="s-cm"><option value=">=">Includes these</option><option value="=">Exactly these</option><option value="<=">Only these or fewer</option></select></label>
+<label>Legal in<select id="s-f"></select></label><label>Type line<input id="s-t" placeholder="legendary elf"></label><label>Oracle text<input id="s-o" placeholder="draw a card"></label><label>Mana cost<input id="s-m" placeholder="{2}{U}{U}"></label><label>Rarity<select id="s-r"></select></label>
+<label>Price (US$, search)<span class="pair"><input id="s-p1" type="number" min="0" step="any" placeholder="Min"><input id="s-p2" type="number" min="0" step="any" placeholder="Max"></span></label>
+<label>Mana value<span class="pair"><input id="s-v1" type="number" min="0" placeholder="Min"><input id="s-v2" type="number" min="0" placeholder="Max"></span></label>
+<label>Finish<select id="s-fin"></select></label><label>Artist<input id="s-a"></label><label>Layout<select id="s-l"></select></label></div></details>
+<p><button type="button" id="reset">Reset search</button></p></form>
 <div class="bar">Add to <select id="into" aria-label="Add to binder"></select><button id="new1">New binder</button></div>
 <p id="found" role="status"></p><div id="results" class="cards"></div><p><button id="next" hidden>Load more</button></p>
 </section>
@@ -47,7 +82,8 @@ button.row:hover{background:var(--line)}button.row:hover i{filter:brightness(1.3
 <div class="bar"><input id="q" class="grow" type="search" placeholder="Search your collection" aria-label="Search your collection">
 <select id="sort" aria-label="Sort"><option value="name">Name</option><option value="price">Highest price</option><option value="new">Recently added</option></select>
 <button id="import">Import a CSV</button></div>
-<div class="bar" id="chips"></div><div class="bar" id="cf"></div>
+<div id="allrow"></div><h2>Binders</h2><div class="shelf" id="chips"></div>
+<details class="panel"><summary>Filters</summary><div class="mana" id="cmana"></div><div class="fields" id="cf"></div><p><button id="cclear">Clear filters</button></p></details>
 <div class="bar"><button id="selmode">Select cards</button><span id="actions" hidden><select id="dest" aria-label="Destination binder"></select> <button id="move">Move here</button> <button id="drop">Remove selected</button></span></div>
 <div id="grid" class="cards"></div><p><button id="more">Show more</button></p>
 </section>
@@ -60,28 +96,29 @@ button.row:hover{background:var(--line)}button.row:hover i{filter:brightness(1.3
 <label>Start page<select data-set="start"><option value="home">Home</option><option value="search">Search</option><option value="collection">Collection</option></select></label>
 <label>Sort collection by<select data-set="sort"><option value="name">Name</option><option value="price">Highest price</option><option value="new">Recently added</option></select></label>
 <label>Default binder<input data-set="binder"></label>
-<label>Currency label<input data-set="currency"></label>
-<label>Exchange rate from US dollars (1 keeps US prices)<input data-set="rate" type="number" min="0.0001" step="any"></label>
+<label>Currency<select data-set="cur" id="cur"></select></label><small id="rateinfo"></small>
 <small>Settings are saved in this browser only.</small></div></div>
 <div class="box" style="margin-top:.8rem"><h2>Your data</h2><p><button id="export">Download a backup of my cards (CSV)</button><small>Saves a spreadsheet file of every card to this device. Nothing is changed.</small></p>
 <p><button id="wipe" style="border-color:#e5484d;color:#e5484d">Permanently delete all cards and binders</button><small>Empties your collection for everyone using this server. Download a backup first.</small></p></div></section>
 </main><dialog id="card"></dialog>
-<dialog id="bd"><h2 id="bt"></h2><label>Name<input id="bn"></label><label>Color<input id="bc" type="color"></label><label>Icon<select id="bi"><option>📘<option>⭐<option>🔥<option>💧<option>🌲<option>💀<option>☀️<option>💎<option>🔁<option>🏆</select></label>
-<button id="bsave">Save</button> <button id="bclose">Cancel</button><div id="bdel"><hr><label>Delete this binder and<select id="bto"></select></label><button id="bgo">Delete binder</button></div></dialog>
+<dialog id="ad" style="width:min(420px,94vw)"></dialog>
+<dialog id="bd"><h2 id="bt"></h2><label>Name<input id="bn"></label><label>Color<input id="bc" type="color"></label><div>Icon<input id="bi" type="hidden"><div id="icons" class="icons" role="group" aria-label="Icon"></div></div>
+<button id="bsave">Save</button> <div id="bdel"><hr><label>Delete this binder and<select id="bto"></select></label><button id="bgo">Delete binder</button></div></dialog>
 <dialog id="imp" style="width:min(560px,94vw)"><h2>Import a CSV</h2>
 <label>Where is your file from?<select id="source"><option value="ManaBox">ManaBox</option><option value="Moxfield">Moxfield</option><option value="Deckbox">Deckbox</option><option value="Dragon Shield">Dragon Shield</option><option value="other">Another app or my own spreadsheet</option></select></label>
 <p id="help"></p><div id="generic"><pre>Name,Set code,Collector number,Quantity,Foil,Binder name
 Sol Ring,,,1,,My cards</pre><p><small>Only Name is required. Set code and Collector number pick the exact printing.</small></p><button id="template">Download template</button></div>
 <label style="margin-top:.9rem">CSV file<input type="file" id="file" accept=".csv"></label><label>What should happen?<select id="mode"><option value="false">Add to my collection</option><option value="true">Replace my collection</option></select></label>
-<p id="report" role="status"></p><button id="go">Import</button> <button id="shut">Close</button></dialog>
+<p id="report" role="status"></p><button id="go">Import</button> </dialog>
 <script>
-const $=s=>document.querySelector(s);let items=[],binders=[],current="",picked=new Set(),selecting=false,editing="",nextUrl="",limit=120,wait,seq=0,timer;const filter={};
-const defaults={theme:'purple',font:'Bricolage Grotesque',size:'155px',prices:'show',start:'home',sort:'name',binder:'My cards',currency:'US$',rate:'1'};
+const $=s=>document.querySelector(s);let history_=[],items=[],binders=[],current="",picked=new Set(),selecting=false,editing="",nextUrl="",limit=120,wait,seq=0,timer;const filter={};
+const defaults={theme:'purple',font:'Bricolage Grotesque',size:'155px',prices:'show',start:'home',sort:'name',binder:'My cards',cur:'USD'};
 const prefs={...defaults};try{Object.assign(prefs,JSON.parse(localStorage.getItem('binderkeep')||'{}'))}catch{}
 const themes={purple:['#000','#110d18','#2c2240','#f1edf8','#9d93b0','#a855f7'],blue:['#050b16','#0e1a2e','#1f3355','#eaf1fc','#8da2c0','#4f9cff'],green:['#06100b','#0f1f16','#23402f','#ebf5ee','#8fab99','#3ecf7a'],red:['#100707','#1f100f','#46221f','#fbeeec','#b89592','#ff6b4a'],light:['#f6f7f9','#fff','#d5d9e0','#171a20','#5a6270','#6d28d9']};
 function apply(){const s=document.documentElement.style;['--bg','--panel','--line','--ink','--mute','--accent'].forEach((v,n)=>s.setProperty(v,(themes[prefs.theme]||themes.purple)[n]));
 s.colorScheme=prefs.theme==='light'?'light':'dark';const fantasy=prefs.font==='Cinzel';s.setProperty('--font',`'${fantasy?'Bricolage Grotesque':prefs.font}'`);s.setProperty('--head',`'${prefs.font}'`);s.setProperty('--size',prefs.size);document.body.classList.toggle('noprices',prefs.prices==='hide')}
-const money=n=>prefs.currency+(n*(+prefs.rate||1)).toLocaleString('en-CA',{minimumFractionDigits:2,maximumFractionDigits:2});
+let fx=1;const money=n=>new Intl.NumberFormat('en-CA',{style:'currency',currency:fx===1?'USD':prefs.cur}).format(n*fx);
+async function currency(){fx=1;let note='Prices are shown in US dollars.';try{if(prefs.cur!=='USD'){const r=await api('/api/rates');if(!r.rates[prefs.cur])throw 0;fx=r.rates[prefs.cur];note=`1 USD = ${fx} ${prefs.cur}, European Central Bank rate from ${r.date}.`}}catch{note='Exchange rate unavailable, so prices are in US dollars.'}$('#rateinfo').textContent=note;draw()}
 const el=(t,text,cls)=>{const e=document.createElement(t);if(text!=null)e.textContent=text;if(cls)e.className=cls;return e};
 const sum=(list,f)=>list.reduce((s,i)=>s+f(i),0),worth=i=>i.qty*(i.price||0),cap=s=>s?s[0].toUpperCase()+s.slice(1):'Unknown';
 const colors={W:'White',U:'Blue',B:'Black',R:'Red',G:'Green'};
@@ -89,7 +126,7 @@ const dims={color:i=>i.colors==null?'Unknown':i.colors.length>1?'Multicolor':col
 type:i=>['Creature','Land','Planeswalker','Instant','Sorcery','Artifact','Enchantment','Battle'].find(t=>(i.type_line||'').includes(t))||'Other',
 rarity:i=>cap(i.rarity),set:i=>i.set_name||'Unknown',binder:i=>i.binder};
 async function api(url,opts={}){const r=await fetch(url,{...opts,headers:{'X-App':'binderkeep'}});const j=await r.json();if(!r.ok)throw Error(typeof j.detail==='string'?j.detail:'Something went wrong');return j}
-async function load(){({items,binders}=await api('/api/collection'));draw();clearTimeout(timer);if(items.some(i=>!i.name||i.type_line==null))timer=setTimeout(load,6000)}
+async function load(){({items,binders,history:history_}=await api('/api/collection'));draw();clearTimeout(timer);if(items.some(i=>!i.name||i.type_line==null))timer=setTimeout(load,6000)}
 function options(sel,values,all){const v=sel.value;sel.replaceChildren(new Option(all,''),...[...new Set(values)].sort().map(x=>new Option(x,x)));sel.value=v;if(sel.selectedIndex<0)sel.value=''}
 function draw(){
 if(!$('#filters').children.length){for(const [k,label] of [['binder','All binders'],['color','All colors'],['type','All types'],['rarity','All rarities'],['set','All sets']]){const s=el('select');s.id='f-'+k;s.dataset.all=label;s.setAttribute('aria-label',label);s.onchange=()=>{filter[k]=s.value;draw()};$('#filters').append(s)}
@@ -100,58 +137,107 @@ $('#value').textContent=money(sum(shown,worth));$('#count').textContent=sum(show
 const by=$('#by').value,byValue=prefs.prices!=='hide'&&$('#measure').value==='value',groups={};
 for(const i of shown){const k=dims[by](i);groups[k]=(groups[k]||0)+(byValue?worth(i):i.qty)}
 const rows=Object.entries(groups).sort((a,b)=>b[1]-a[1]).slice(0,12),max=rows[0]?.[1]||1;
-$('#chart').replaceChildren(...rows.map(([k,n])=>{const r=el('button',null,'row'),bar=el('i');bar.style.width=n/max*100+'%';r.append(el('span',k),bar,el('span',byValue?money(n):n));r.setAttribute('aria-pressed',filter[by]===k);r.title=filter[by]===k?'Click to clear this filter':'Click to filter by '+k;r.onclick=()=>{$('#f-'+by).value=filter[by]===k?'':k;filter[by]=$('#f-'+by).value;draw()};return r}));
+$('#chart').replaceChildren(...rows.map(([k,n])=>{const r=el('button',null,'row'),bar=el('i');bar.style.width=n/max*100+'%';const tint={White:'#e9e3c3',Blue:'#3b82f6',Black:'#8b7f95',Red:'#ef4444',Green:'#22c55e',Multicolor:'#eab308',Colorless:'#94a3b8'}[k];if(by==='color'&&tint)bar.style.background=tint;r.append(el('span',k),bar,el('span',byValue?money(n):n));r.setAttribute('aria-pressed',filter[by]===k);r.title=filter[by]===k?'Click to clear this filter':'Click to filter by '+k;r.onclick=()=>{$('#f-'+by).value=filter[by]===k?'':k;filter[by]=$('#f-'+by).value;draw()};return r}));
 if(!rows.length){const a=el('a','Search for your first card');a.href='#search';a.style.color='var(--accent)';$('#chart').replaceChildren(a)}
-$('#top').replaceChildren(...[...shown].sort((a,b)=>(b.price||0)-(a.price||0)).slice(0,8).map(i=>{const r=el('button',null,'row');r.style.gridTemplateColumns='1fr 90px';r.append(el('span',i.name||'Loading…'),el('span',money(i.price||0)));r.onclick=()=>show(i);return r}));
-drawCollection()}
+$('#top').replaceChildren(...[...shown].sort((a,b)=>(b.price||0)-(a.price||0)).slice(0,8).map(i=>{const r=el('button',null,'row');r.append(picture(i.image,i.name),el('span',`${i.name||'Loading…'} ×${i.qty}`),el('span',money(i.price||0)));r.onclick=()=>show(i);return r}));
+drawCollection();markOwned();extras(shown)}
 const mana=i=>i.cmc==null?'Unknown':i.cmc>=7?'7+':String(Math.floor(i.cmc));
-const cdims={color:dims.color,type:dims.type,'mana value':mana,rarity:dims.rarity,set:dims.set,finish:i=>i.finish};
+const icons={},rarityColor={common:'#d4d4d4',uncommon:'#9fb8c8',rare:'#d4af37',mythic:'#f2702b'};
+function manaButtons(box,change){for(const k of 'WUBRGC'){const b=el('button'),name={W:'White',U:'Blue',B:'Black',R:'Red',G:'Green',C:'Colorless'}[k];b.type='button';b.dataset.c=k;b.title=name;b.setAttribute('aria-pressed',false);b.append(picture(`https://svgs.scryfall.io/card-symbols/${k}.svg`,name));
+b.onclick=()=>{const on=b.getAttribute('aria-pressed')!=='true';if(on)for(const o of box.children)if((k==='C')!==(o.dataset.c==='C'))o.setAttribute('aria-pressed',false);b.setAttribute('aria-pressed',on);change()};box.append(b)}}
+const has=(a,b)=>(a||'').toLowerCase().includes(b.toLowerCase());
+const F={type:['Type line',(i,v)=>has(i.type_line,v)],oracle:['Oracle text',(i,v)=>has(i.oracle,v)],artist:['Artist',(i,v)=>has(i.artist,v)],cost:['Mana cost, e.g. {U}{U}',(i,v)=>has(i.mana_cost,v.replaceAll(' ',''))],
+p1:['Min price',(i,v)=>(i.price||0)*fx>=+v],p2:['Max price',(i,v)=>(i.price||0)*fx<=+v],v1:['Min mana value',(i,v)=>i.cmc>=+v],v2:['Max mana value',(i,v)=>i.cmc!=null&&i.cmc<=+v],
+legal:['Legal in',(i,v)=>(i.legal||'').split(' ').includes(v),()=>'standard pioneer modern legacy vintage commander pauper brawl historic'.split(' ')],
+rarity:['Rarity',(i,v)=>i.rarity===v,()=>['common','uncommon','rare','mythic']],set:['Set',(i,v)=>i.set_name===v,()=>items.map(i=>i.set_name).filter(Boolean)],finish:['Finish',(i,v)=>i.finish===v,()=>['normal','foil','etched']]};
+function filtered(i){const on=[...$('#cmana').querySelectorAll('[aria-pressed=true]')].map(b=>b.dataset.c);if(on.length&&!(on[0]==='C'?i.colors==='':on.every(c=>(i.colors||'').includes(c))))return false;
+return Object.entries(F).every(([k,[,test]])=>{const v=$('#c-'+k).value;return !v||test(i,v)})}
+function buildFilters(){manaButtons($('#cmana'),draw);for(const [k,[label,,opts]] of Object.entries(F)){const l=el('label',label),c=el(opts?'select':'input');c.id='c-'+k;if(/^[pv][12]$/.test(k))c.type='number';c.oninput=()=>{limit=120;draw()};l.append(c);$('#cf').append(l)}
+$('#cclear').onclick=()=>{for(const c of $('#cf').querySelectorAll('input,select'))c.value='';for(const b of $('#cmana').children)b.setAttribute('aria-pressed',false);$('#q').value='';draw()}}
 function drawCollection(){
 const names=binders.map(b=>b.name);if(!names.includes(current))current='';
-const chip=(name,label,color)=>{const b=el('button',label,'chip');b.style.setProperty('--c',color);b.setAttribute('aria-pressed',current===name);b.onclick=()=>{current=name;limit=120;draw()};return b};
-const add=el('button','+ New binder');add.onclick=()=>edit('');
-$('#chips').replaceChildren(chip('','All cards'),...binders.map(b=>chip(b.name,`${b.icon} ${b.name} (${sum(items.filter(i=>i.binder===b.name),i=>i.qty)})`,b.color)),add);
-if(current){const e=el('button','Edit '+current);e.onclick=()=>edit(current);$('#chips').append(e)}
-if(!$('#cf').children.length){for(const k in cdims){const s=el('select');s.id='c-'+k.replace(' ','');s.setAttribute('aria-label',k);s.onchange=()=>{limit=120;draw()};$('#cf').append(s)}
-const c=el('button','Clear filters');c.onclick=()=>{$('#cf').querySelectorAll('select').forEach(s=>s.value='');$('#q').value='';draw()};$('#cf').append(c)}
-for(const k in cdims)options($('#c-'+k.replace(' ','')),items.map(cdims[k]),'Any '+k);
+const pick=name=>()=>{current=name;limit=120;draw()};
+const all=el('button',`All cards (${sum(items,i=>i.qty)}), everything across your binders`,'all');all.setAttribute('aria-pressed',current==='');all.onclick=pick('');$('#allrow').replaceChildren(all);
+const add=el('button','+ New binder','binder new');add.onclick=()=>edit('');$('#chips').replaceChildren(...binders.map(b=>{const w=el('div',null,'holder'),dots=el('button','⋮','dots');dots.title='Options for '+b.name;dots.setAttribute('aria-label',dots.title);dots.onclick=()=>edit(b.name);w.append(binderCard(b,pick(b.name),current===b.name),dots);return w}),add);
+
+if(!$('#cf').children.length)buildFilters();
+for(const [k,[,,opts]] of Object.entries(F))if(opts)options($('#c-'+k),opts(),'Any');
 for(const sel of [$('#into'),$('#dest')]){const v=sel.value||prefs.binder,list=names.length?names:[prefs.binder];sel.replaceChildren(...list.map(n=>new Option(n)));sel.value=list.includes(v)?v:list[0]}
 const q=$('#q').value.toLowerCase(),sort=$('#sort').value;
-const list=items.filter(i=>(!current||i.binder===current)&&(i.name||'').toLowerCase().includes(q)&&Object.keys(cdims).every(k=>{const v=$('#c-'+k.replace(' ','')).value;return !v||cdims[k](i)===v})).sort((x,y)=>sort==='price'?(y.price||0)-(x.price||0):sort==='new'?y.id-x.id:(x.name||'').localeCompare(y.name||''));
+const list=items.filter(i=>(!current||i.binder===current)&&(i.name||'').toLowerCase().includes(q)&&filtered(i)).sort((x,y)=>sort==='price'?(y.price||0)-(x.price||0):sort==='new'?y.id-x.id:(x.name||'').localeCompare(y.name||''));
 $('#actions').hidden=!selecting;$('#selmode').textContent=selecting?`Done selecting (${picked.size} selected)`:'Select cards';
-$('#grid').replaceChildren(...list.slice(0,limit).map(i=>{const t=el('button',null,'tile');t.append(picture(i.image,i.name),el('b',i.name||'Loading…'),el('small',`×${i.qty}${i.finish==='normal'?'':', '+i.finish}`),el('small',money(i.price||0),'price'));if(selecting)t.setAttribute('aria-pressed',picked.has(i.id));t.onclick=()=>{if(!selecting)return show(i);picked.has(i.id)?picked.delete(i.id):picked.add(i.id);draw()};return t}));
+$('#grid').replaceChildren(...list.slice(0,limit).map(cardTile));
 if(!list.length)$('#grid').textContent='No cards here yet.';$('#more').hidden=list.length<=limit}
+function binderCard(b,click,pressed){const mine=items.filter(i=>i.binder===b.name),c=el('button',null,'binder');c.style.setProperty('--c',b.color);c.setAttribute('aria-pressed',pressed);c.append(el('span',b.icon),el('b',b.name),el('small',`${sum(mine,i=>i.qty)} cards`),el('small',money(sum(mine,worth)),'price'));c.onclick=click;return c}
+function metaLine(code,set,rarity,num){const meta=el('div',null,'meta'),ic=el('span',null,'seticon');ic.style.background=rarityColor[rarity]||'#a3a3a3';if(icons[code])ic.style.setProperty('--i',`url(${icons[code]})`);else ic.hidden=true;ic.title=`${set}, ${rarity}`;meta.append(ic,el('span','#'+(num||'')));return meta}
+function change(i){const d=i.price-i.added_price;return el('span',`${d>0?'+':d<0?'−':''}${money(Math.abs(d))} (${(d/i.added_price*100).toFixed(1)}%)`,'price change '+(d>0?'up':d<0?'down':''))}
+function cardTile(i){const t=el('button',null,'tile'),face=el('div',null,'face');face.append(picture(i.image,i.name));const q=el('span','×'+i.qty,'pill');q.style.left='.4rem';const p=el('span',money(i.price||0),'pill price');p.style.right='.4rem';face.append(q,p);
+if(i.finish!=='normal'){const f=el('span',i.finish==='foil'?'F':'E','foil');f.title=i.finish;face.append(f)}
+const meta=metaLine(i.set_code,i.set_name,i.rarity,i.num);if(i.price!=null&&i.added_price>0)meta.append(change(i));
+t.title=i.name||'Loading…';t.append(face,meta);if(selecting)t.setAttribute('aria-pressed',picked.has(i.id));t.onclick=()=>{if(!selecting)return show(i);picked.has(i.id)?picked.delete(i.id):picked.add(i.id);draw()};return t}
+function extras(shown){$('#recent').replaceChildren(...[...shown].sort((a,b)=>b.id-a.id).slice(0,12).map(i=>{const b=el('button');b.append(picture(i.image,i.name));b.onclick=()=>show(i);return b}));
+$('#shelf').replaceChildren(...binders.map(b=>binderCard(b,()=>{current=b.name;location.hash='collection';draw()},false)));
+const counts=Array(8).fill(0);for(const i of shown)if(i.cmc!=null&&!(i.type_line||'').includes('Land'))counts[Math.min(7,Math.floor(i.cmc))]+=i.qty;const max=Math.max(1,...counts),curve=el('div',null,'curve');
+counts.forEach((n,k)=>{const col=el('div',String(n)),bar=el('i');bar.style.height=n/max*90+'px';col.append(bar,el('span',k===7?'7+':String(k)));curve.append(col)});$('#curve').replaceChildren(curve);
+if(history_.length<2){$('#trend').replaceChildren(el('small','The chart appears after two days of price tracking.'));return}
+const vals=history_.map(h=>h.value),lo=Math.min(...vals),span=Math.max(...vals)-lo||1,pts=vals.map((v,k)=>`${k/(vals.length-1)*300},${110-(v-lo)/span*100}`).join(' ');
+$('#trend').innerHTML=`<svg viewBox="0 0 300 120" width="100%"><polyline points="${pts}" fill="none" stroke="var(--accent)" stroke-width="3"/></svg>`;$('#trend').append(el('small',`Whole collection, ${money(vals[0])} to ${money(vals.at(-1))}`))}
 function picture(src,name){const i=new Image();i.loading='lazy';i.alt=name||'Card';if(src)i.src=src;return i}
 function show(i){const d=$('#card'),row=el('p');const button=(label,fn)=>{const b=el('button',label);b.onclick=fn;row.append(b,' ');return b};
 const setQty=n=>async()=>{await api(`/api/items/${i.id}/qty?qty=${n}`,{method:'POST'});await load();show(items.find(x=>x.id===i.id))};
 button('− One',setQty(i.qty-1)).disabled=i.qty<2;button('+ One',setQty(i.qty+1));
-button('Remove',async()=>{if(!confirm('Remove this entry?'))return;await api('/api/items/'+i.id,{method:'DELETE'});d.close();load()});button('Close',()=>d.close());
+button('Remove',async()=>{if(!confirm('Remove this entry?'))return;await api('/api/items/'+i.id,{method:'DELETE'});d.close();load()});
 d.replaceChildren(picture(i.image?.replace('/small/','/normal/'),i.name),el('h2',i.name),el('p',`${i.set_name||''} #${i.num||''}. ${i.qty} in ${i.binder}${prefs.prices==='hide'?'':', '+money(i.price||0)+' each'}`),row);if(!d.open)d.showModal()}
-function result(c){const d=el('div'),finishes=el('div');d.append(picture((c.image_uris||c.card_faces?.[0]?.image_uris)?.small,c.name),el('small',`${c.set_name} #${c.collector_number}`),finishes);
-for(const f of c.finishes){const finish=f==='nonfoil'?'normal':f,p=c.prices[f==='nonfoil'?'usd':'usd_'+f],b=el('button',`Add ${finish}${p&&prefs.prices!=='hide'?' '+money(+p):''}`);
-b.onclick=async()=>{b.disabled=true;try{await api('/api/add?'+new URLSearchParams({sid:c.id,finish,binder:$('#into').value}),{method:'POST'});$('#found').textContent=`Added ${c.name} (${finish}).`;await load()}catch(e){$('#found').textContent=e.message}b.disabled=false};finishes.append(b)}return d}
+function owned(c,grouped){return sum(items.filter(i=>grouped?i.name===c.name:i.sid===c.id),i=>i.qty)}
+const art=(c,size)=>(c.image_uris||c.card_faces?.[0]?.image_uris)?.[size];
+let found=[];
+function markOwned(){for(const [t,c] of found){const grouped=$('#s-group').checked,n=owned(c,grouped),face=t.querySelector('.face'),meta=t.querySelector('.meta');face.querySelector('.have')?.remove();meta.querySelector('.change')?.remove();
+if(!n)continue;const q=el('span','Owned ×'+n,'pill have');q.style.left='.4rem';face.append(q);const mine=items.find(i=>i.sid===c.id&&i.added_price>0&&i.price!=null);if(mine)meta.append(change(mine))}}
+function result(c){const t=el('button',null,'tile'),face=el('div',null,'face');t.type='button';t.title=c.printed_name||c.name;face.append(picture(art(c,'small'),t.title));
+const usd=c.prices.usd||c.prices.usd_foil||c.prices.usd_etched;if(usd){const p=el('span',money(+usd),'pill price');p.style.right='.4rem';face.append(p)}
+if(!c.finishes.includes('nonfoil')){const f=el('span',c.finishes.includes('foil')?'F':'E','foil');f.title=c.finishes.join(', ');face.append(f)}
+t.append(face,metaLine(c.set,c.set_name,c.rarity,c.collector_number));t.onclick=()=>addCard(c);found.push([t,c]);return t}
+function addCard(c){const d=$('#ad'),field=(label,node)=>{const l=el('label',label);l.append(node);return l},choose=list=>{const s=el('select');s.append(...list.map(([v,l])=>new Option(l,v)));return s};
+const finish=choose(c.finishes.map(f=>{const p=c.prices[f==='nonfoil'?'usd':'usd_'+f];return [f==='nonfoil'?'normal':f,cap(f==='nonfoil'?'normal':f)+(p&&prefs.prices!=='hide'?' '+money(+p):'')]}));
+const binderSel=choose([...$('#into').options].map(o=>[o.value,o.value]));binderSel.value=$('#into').value;
+const cond=choose(['near_mint','excellent','good','light_played','played','poor'].map(v=>[v,cap(v.replace('_',' '))]));
+const qty=el('input');qty.type='number';qty.min=1;qty.value=1;
+const have=el('p'),status=el('p'),add=el('button','Add to collection');
+const tally=()=>{const here=items.filter(i=>i.sid===c.id);have.textContent=`You own ${owned(c)} of this printing and ${owned(c,true)} of this card in total.`+(here.length?' '+here.map(i=>`${i.qty} ${i.finish} in ${i.binder}`).join(', ')+'.':'')};tally();
+add.onclick=async()=>{add.disabled=true;status.replaceChildren();try{await post('/api/add',{sid:c.id,finish:finish.value,binder:binderSel.value,qty:qty.value||1,condition:cond.value});$('#into').value=binderSel.value;await load();tally();status.className='ok';status.innerHTML='<svg width="56" height="56" viewBox="0 0 52 52"><circle cx="26" cy="26" r="24"/><path d="M15 27l7 7 15-16"/></svg>';status.append(el('b','Added to '+binderSel.value))}catch(e){status.textContent=e.message}add.disabled=false};
+const img=picture(art(c,'normal'),c.name);img.style.cssText='width:200px;margin:auto';
+d.replaceChildren(img,el('h2',c.name),have,field('Finish',finish),field('Binder',binderSel),field('Condition',cond),field('Quantity',qty),add,status);d.showModal()}
 const post=(url,p,method='POST')=>api(url+'?'+new URLSearchParams(p),{method});
 const attempt=async fn=>{try{await fn();await load()}catch(e){alert(e.message)}};
-function edit(name){editing=name;const b=binders.find(x=>x.name===name);$('#bt').textContent=name?'Edit binder':'New binder';$('#bn').value=name;$('#bc').value=b?.color||'#a855f7';$('#bi').value=b?.icon||'📘';$('#bdel').hidden=!name;
+function chooseIcon(v){$('#bi').value=v;for(const b of $('#icons').children)b.setAttribute('aria-pressed',b.textContent===v)}
+for(const v of ['📘','⭐','🔥','💧','🌲','💀','☀️','💎','🔁','🏆','🐉','⚔️']){const b=el('button',v);b.type='button';b.onclick=()=>chooseIcon(v);$('#icons').append(b)}
+function edit(name){editing=name;const b=binders.find(x=>x.name===name);$('#bt').textContent=name?'Edit binder':'New binder';$('#bn').value=name;$('#bc').value=b?.color||'#a855f7';chooseIcon(b?.icon||'📘');$('#bdel').hidden=!name;
 $('#bto').replaceChildren(new Option('delete its cards',''),...binders.filter(x=>x.name!==name).map(x=>new Option('move its cards to '+x.name,x.name)));$('#bto').selectedIndex=$('#bto').length>1?1:0;$('#bd').showModal()}
-$('#new1').onclick=()=>edit('');$('#bclose').onclick=()=>$('#bd').close();
+$('#new1').onclick=()=>edit('');
 $('#bsave').onclick=()=>attempt(async()=>{const name=$('#bn').value.trim();await post('/api/binders',{name,old:editing,color:$('#bc').value,icon:$('#bi').value});if(editing&&prefs.binder===editing)prefs.binder=name;current=name;$('#bd').close();await load();$('#into').value=name});
 $('#bgo').onclick=()=>{if(confirm(`Delete the binder "${editing}"?`))attempt(async()=>{await post('/api/binders',{name:editing,move_to:$('#bto').value},'DELETE');current='';$('#bd').close()})};
 $('#selmode').onclick=()=>{selecting=!selecting;picked.clear();draw()};
 $('#move').onclick=()=>{if(picked.size)attempt(async()=>{await post('/api/move',{ids:[...picked].join(),binder:$('#dest').value});picked.clear()})};
 $('#drop').onclick=()=>{if(picked.size&&confirm(`Remove ${picked.size} selected entries?`))attempt(async()=>{for(const id of picked)await api('/api/items/'+id,{method:'DELETE'});picked.clear()})};
-for(const [id,all,opts] of [['s-c','Any color',{w:'White',u:'Blue',b:'Black',r:'Red',g:'Green',m:'Multicolor',c:'Colorless'}],['s-t','Any type',Object.fromEntries(['creature','instant','sorcery','artifact','enchantment','planeswalker','land','battle'].map(t=>[t,cap(t)]))],['s-r','Any rarity',{c:'Common',u:'Uncommon',r:'Rare',m:'Mythic'}]])$('#'+id).replaceChildren(new Option(all,''),...Object.entries(opts).map(([v,l])=>new Option(l,v)));
-async function fetchCards(url,more){const n=++seq;$('#found').textContent='Loading…';$('#next').hidden=true;try{const r=await fetch(url);if(n!==seq)return;if(r.status===404){$('#results').replaceChildren();$('#found').textContent='No cards match. Try fewer filters.';return}if(!r.ok)throw Error();const j=await r.json();if(n!==seq)return;
-if(!more)$('#results').replaceChildren();$('#results').append(...j.data.map(result));nextUrl=j.next_page||'';$('#next').hidden=!nextUrl;$('#found').textContent=`${j.total_cards} cards`}catch{$('#found').textContent="Couldn't reach the card database. Try again."}}
-function search(){const name=$('#find').value.trim(),set=$('#s-set').value,c=$('#s-c').value,t=$('#s-t').value,r=$('#s-r').value;
-const q=[name,set&&'e:'+set,c&&(c==='m'?'c>=2':'c='+c),t&&'t:'+t,r&&'r:'+r,'game:paper'].filter(Boolean);if(q.length===1)q.push('year>='+(new Date().getFullYear()-1));
-fetchCards(`https://api.scryfall.com/cards/search?unique=prints&order=${set?'set':'released'}&q=${encodeURIComponent(q.join(' '))}`)}
-$('#find').oninput=()=>{clearTimeout(wait);wait=setTimeout(search,400)};for(const id of ['s-set','s-c','s-t','s-r'])$('#'+id).onchange=search;$('#next').onclick=()=>fetchCards(nextUrl,true);
+const fill=(id,pairs)=>$('#'+id).replaceChildren(...pairs.map(([v,l])=>new Option(l,v)));
+const named=(all,list)=>[['',all],...list.split(' ').map(v=>[v,cap(v)])];
+fill('s-lang',[['','Any (English)'],['en','English'],['fr','French'],['de','German'],['es','Spanish'],['it','Italian'],['pt','Portuguese'],['ja','Japanese'],['ko','Korean'],['ru','Russian'],['zhs','Chinese (simplified)'],['zht','Chinese (traditional)']]);
+fill('s-f',named('Any format','standard pioneer modern legacy vintage commander pauper brawl historic'));fill('s-r',named('Any rarity','common uncommon rare mythic'));fill('s-fin',named('Any finish','nonfoil foil etched'));fill('s-l',named('Any layout','split flip transform mdfc meld leveler'));
+manaButtons($('#mana'),()=>search());
+async function fetchCards(url,more){const n=++seq;if(!more){found=[];$('#results').replaceChildren()}$('#found').textContent='Loading…';$('#next').hidden=true;try{const r=await fetch(url);if(n!==seq)return;if(r.status===404){$('#found').textContent='No cards match. Try fewer filters.';return}if(!r.ok)throw Error();const j=await r.json();if(n!==seq)return;
+$('#results').append(...j.data.map(result));markOwned();nextUrl=j.next_page||'';$('#next').hidden=!nextUrl;$('#found').textContent=`${j.total_cards} results`}catch{$('#found').textContent="Couldn't run that search. Check your filters and try again."}}
+function search(){const v=id=>$('#'+id).value.trim().replaceAll('"',''),on=[...$('#mana').querySelectorAll('[aria-pressed=true]')].map(b=>b.dataset.c).join('').toLowerCase();
+const q=[v('find'),v('s-set')&&'e:'+v('s-set'),on&&(on==='c'?'c=c':'c'+$('#s-cm').value+on),v('s-lang')&&'lang:'+v('s-lang'),v('s-f')&&'f:'+v('s-f'),...v('s-t').split(/\s+/).filter(Boolean).map(x=>'t:'+x),v('s-o')&&`o:"${v('s-o')}"`,v('s-m')&&'m:'+v('s-m').replaceAll(' ',''),v('s-r')&&'r:'+v('s-r'),v('s-p1')&&'usd>='+v('s-p1'),v('s-p2')&&'usd<='+v('s-p2'),v('s-v1')&&'mv>='+v('s-v1'),v('s-v2')&&'mv<='+v('s-v2'),v('s-fin')&&'is:'+v('s-fin'),v('s-a')&&`a:"${v('s-a')}"`,v('s-l')&&'is:'+v('s-l')].filter(Boolean);
+if(!q.length)q.push('year>='+(new Date().getFullYear()-1));if($('#s-legal').checked)q.push('(f:vintage or banned:vintage)');q.push('game:paper');
+fetchCards(`https://api.scryfall.com/cards/search?unique=${$('#s-group').checked?'cards':'prints'}&order=${v('s-set')?'set':'released'}${v('s-lang')?'&include_multilingual=true':''}&q=${encodeURIComponent(q.join(' '))}`)}
+$('#sf').oninput=e=>{clearTimeout(wait);wait=setTimeout(search,500)};$('#sf').onsubmit=e=>{e.preventDefault();search()};
+$('#reset').onclick=()=>{$('#sf').reset();for(const o of $('#mana').children)o.setAttribute('aria-pressed',false);search()};
+$('#next').onclick=()=>fetchCards(nextUrl,true);
 let browsing=false;async function browse(){if(browsing)return;browsing=true;try{const today=new Date().toISOString().slice(0,10);const sets=(await(await fetch('https://api.scryfall.com/sets')).json()).data.filter(s=>!s.digital&&s.card_count&&s.released_at<=today);
 $('#s-set').append(...sets.map(s=>new Option(s.name,s.code)));const latest=sets.find(s=>['expansion','core','masters','draft_innovation'].includes(s.set_type));if(latest&&!$('#find').value)$('#s-set').value=latest.code}catch{browsing=false}search()}
 const help={ManaBox:'In ManaBox, export your collection as a CSV file.',Moxfield:'Open your collection on Moxfield, choose More, then Export CSV.',Deckbox:'Export your inventory from Deckbox as CSV. Cards are matched by name, so check the printings afterwards.','Dragon Shield':'Export your folder or inventory from Dragon Shield as CSV.',other:'Make a spreadsheet like this and save it as CSV.'};
 const source=()=>{$('#help').textContent=help[$('#source').value];$('#generic').hidden=$('#source').value!=='other'};$('#source').onchange=source;source();
-$('#import').onclick=()=>{$('#report').textContent='';$('#imp').showModal()};$('#shut').onclick=()=>$('#imp').close();
+$('#import').onclick=()=>{$('#report').textContent='';$('#imp').showModal()};
 function download(name,rows){const a=el('a');a.href=URL.createObjectURL(new Blob([rows.map(r=>r.map(v=>`"${String(v??'').replaceAll('"','""')}"`).join(',')).join('\n')],{type:'text/csv'}));a.download=name;a.click();URL.revokeObjectURL(a.href)}
 const head=['Name','Set code','Collector number','Quantity','Foil','Binder name'];
 $('#template').onclick=()=>download('binderkeep-template.csv',[head,['Sol Ring','','',1,'','My cards']]);
@@ -160,8 +246,11 @@ $('#wipe').onclick=async()=>{if(prompt('This deletes every card. Type DELETE to 
 $('#go').onclick=async()=>{const f=$('#file').files[0],out=$('#report');if(!f){out.textContent='Choose a CSV file first.';return}
 if($('#mode').value==='true'&&!confirm('Replace your whole collection with this file?'))return;const body=new FormData();body.append('file',f);$('#go').disabled=true;out.textContent='Importing. Large files can take a minute.';
 try{const r=await api('/api/import?replace='+$('#mode').value,{method:'POST',body});out.textContent=`Imported ${r.imported} rows.`+(r.missed.length?` ${r.missed.length} not matched: ${r.missed.slice(0,10).join('; ')}`:'');$('#file').value='';await load()}catch(e){out.textContent=e.message}$('#go').disabled=false};
-for(const c of document.querySelectorAll('[data-set]')){const k=c.dataset.set;c.value=prefs[k];c.onchange=()=>{prefs[k]=c.value.trim()||defaults[k];c.value=prefs[k];try{localStorage.setItem('binderkeep',JSON.stringify(prefs))}catch{}apply();if(k==='sort')$('#sort').value=prefs.sort;if(k==='binder')$('#into').value='';draw()}}
-apply();$('#sort').value=prefs.sort;
+$('#cur').replaceChildren(...Object.entries({USD:'US dollar',CAD:'Canadian dollar',EUR:'Euro',GBP:'British pound',AUD:'Australian dollar',NZD:'New Zealand dollar',JPY:'Japanese yen',CHF:'Swiss franc',SEK:'Swedish krona',MXN:'Mexican peso',BRL:'Brazilian real'}).map(([v,l])=>new Option(`${l} (${v})`,v)));
+for(const c of document.querySelectorAll('[data-set]')){const k=c.dataset.set;c.value=prefs[k];c.onchange=()=>{prefs[k]=c.value.trim()||defaults[k];c.value=prefs[k];try{localStorage.setItem('binderkeep',JSON.stringify(prefs))}catch{}apply();if(k==='cur')currency();if(k==='sort')$('#sort').value=prefs.sort;if(k==='binder')$('#into').value='';draw()}}
+apply();currency();fetch('https://api.scryfall.com/sets').then(r=>r.json()).then(j=>{for(const x of j.data)icons[x.code]=x.icon_svg_uri;draw()}).catch(()=>{});
+document.querySelectorAll('dialog').forEach(d=>{let out=false;const outside=e=>{const r=d.getBoundingClientRect();return e.target===d&&(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)};d.onmousedown=e=>out=outside(e);d.onclick=e=>{if(out&&outside(e))d.close()}});
+$('#sort').value=prefs.sort;
 function route(){const page=['home','search','collection','settings'].includes(location.hash.slice(1))?location.hash.slice(1):prefs.start;for(const s of document.querySelectorAll('section'))s.hidden=s.id!==page;
 for(const a of document.querySelectorAll('nav a'))a.hash==='#'+page?a.setAttribute('aria-current','page'):a.removeAttribute('aria-current');$('#msg').textContent='';if(page==='search')browse()}
 $('#by').onchange=$('#measure').onchange=$('#sort').onchange=draw;$('#q').oninput=()=>{limit=120;draw()};$('#more').onclick=()=>{limit+=120;draw()};

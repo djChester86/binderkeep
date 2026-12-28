@@ -31,12 +31,16 @@ with db() as c:
 
 with db() as c:  # upgrade existing databases
     have = [r[1] for r in c.execute("PRAGMA table_info(cards)")]
-    for col in ("type_line", "colors", "rarity", "set_name", "cmc"):
+    for col in ("type_line", "colors", "rarity", "set_name", "cmc", "oracle", "artist", "legal", "mana_cost"):
         if col not in have:
             c.execute(f"ALTER TABLE cards ADD COLUMN {col} TEXT")
 
 with db() as c:
     c.execute("CREATE TABLE IF NOT EXISTS binders(name TEXT PRIMARY KEY, color TEXT, icon TEXT)")
+
+with db() as c:
+    if "added_price" not in [r[1] for r in c.execute("PRAGMA table_info(items)")]:
+        c.execute("ALTER TABLE items ADD COLUMN added_price REAL")
 
 def scryfall(path, body=None):
     req = urllib.request.Request("https://api.scryfall.com" + path,
@@ -50,13 +54,19 @@ def scryfall(path, body=None):
 def save(c, d):
     img = d.get("image_uris") or d.get("card_faces", [{}])[0].get("image_uris", {})
     p = d.get("prices", {})
-    c.execute("INSERT OR REPLACE INTO cards VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?)",
+    c.execute("INSERT OR REPLACE INTO cards VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
         (d["id"], d["name"], d["set"], d["collector_number"], img.get("small"),
          p.get("usd"), p.get("usd_foil"), p.get("usd_etched"), d.get("type_line") or d.get("card_faces", [{}])[0].get("type_line", ""),
          "".join(d.get("colors", d.get("card_faces", [{}])[0].get("colors", []))),
-         d.get("rarity"), d.get("set_name"), d.get("cmc", 0)))
+         d.get("rarity"), d.get("set_name"), d.get("cmc", 0),
+         "\n".join(f.get("oracle_text", "") for f in d.get("card_faces", [d])), d.get("artist"),
+         " ".join(k for k, v in d.get("legalities", {}).items() if v in ("legal", "restricted")),
+         d.get("mana_cost") or d.get("card_faces", [{}])[0].get("mana_cost", "")))
 
 PRICE = "CASE i.finish WHEN 'foil' THEN c.usd_foil WHEN 'etched' THEN c.usd_etched ELSE c.usd END"
+
+def stamp(c):  # remember the price when each card was first tracked
+    c.execute(f"UPDATE items AS i SET added_price=(SELECT {PRICE} FROM cards c WHERE c.sid=i.sid) WHERE added_price IS NULL")
 
 def refresh(only_new=False):
     with lock:
@@ -72,6 +82,7 @@ def refresh(only_new=False):
                 for d in data["data"]:
                     save(c, d)
         with db() as c:
+            stamp(c)
             c.execute(f"""INSERT OR REPLACE INTO history SELECT date('now'),
               COALESCE(SUM(i.qty*{PRICE}),0) FROM items i JOIN cards c USING(sid)""")
 
@@ -97,7 +108,7 @@ def index():
 def collection():
     with db() as c:
         items = [dict(r) for r in c.execute(f"""SELECT i.*, c.name, c.set_code, c.num,
-          c.image, c.type_line, c.colors, c.rarity, c.set_name, c.cmc, {PRICE} price FROM items i LEFT JOIN cards c USING(sid) ORDER BY c.name""")]
+          c.image, c.type_line, c.colors, c.rarity, c.set_name, c.cmc, c.oracle, c.artist, c.legal, c.mana_cost, {PRICE} price FROM items i LEFT JOIN cards c USING(sid) ORDER BY c.name""")]
         history = [dict(r) for r in c.execute("SELECT * FROM history ORDER BY day")]
         c.execute("INSERT OR IGNORE INTO binders SELECT DISTINCT binder,'#a855f7','📘' FROM items")
         binders = [dict(r) for r in c.execute("SELECT * FROM binders ORDER BY name")]
@@ -177,6 +188,7 @@ def import_csv(file: UploadFile, replace: bool = False, x_app: str = Header(""))
         if replace:
             c.execute("DELETE FROM items")
         c.executemany("INSERT INTO items(sid,binder,finish,condition,qty,paid) VALUES(?,?,?,?,?,?)", good)
+        stamp(c)
     threading.Thread(target=refresh, args=(True,), daemon=True).start()
     return {"imported": len(good), "missed": missed}
 
@@ -189,7 +201,7 @@ def clear(x_app: str = Header("")):
         c.execute("DELETE FROM binders")
 
 @app.post("/api/add")
-def add(sid: str, binder: str = "My cards", finish: str = "normal", x_app: str = Header("")):
+def add(sid: str, binder: str = "My cards", finish: str = "normal", qty: int = 1, condition: str = "near_mint", x_app: str = Header("")):
     guard(x_app)
     binder = binder.strip() or "My cards"
     try:
@@ -198,13 +210,14 @@ def add(sid: str, binder: str = "My cards", finish: str = "normal", x_app: str =
         raise HTTPException(404, "Card not found")
     with db() as c:
         save(c, d)
-        row = c.execute("SELECT id FROM items WHERE sid=? AND binder=? AND finish=? AND condition='near_mint'",
-                        (d["id"], binder, finish)).fetchone()
+        row = c.execute("SELECT id FROM items WHERE sid=? AND binder=? AND finish=? AND condition=?",
+                        (d["id"], binder, finish, condition)).fetchone()
         if row:
-            c.execute("UPDATE items SET qty=qty+1 WHERE id=?", (row["id"],))
+            c.execute("UPDATE items SET qty=qty+? WHERE id=?", (max(qty, 1), row["id"]))
         else:
-            c.execute("INSERT INTO items(sid,binder,finish,condition,qty,paid) VALUES(?,?,?,'near_mint',1,0)",
-                      (d["id"], binder, finish))
+            c.execute("INSERT INTO items(sid,binder,finish,condition,qty,paid) VALUES(?,?,?,?,?,0)",
+                      (d["id"], binder, finish, condition, max(qty, 1)))
+        stamp(c)
     return {"name": d["name"]}
 
 @app.post("/api/items/{item_id}/qty")
@@ -248,3 +261,19 @@ def move(ids: str, binder: str, x_app: str = Header("")):
     guard(x_app)
     with db() as c:
         c.executemany("UPDATE items SET binder=? WHERE id=?", [(binder, int(i)) for i in ids.split(",")])
+
+rates_cache = {"at": 0, "rates": {}}
+
+@app.get("/api/rates")
+def rates():
+    if time.time() - rates_cache["at"] > 43200:
+        req = urllib.request.Request("https://api.frankfurter.dev/v1/latest?base=USD",
+                                     headers={"User-Agent": "Binderkeep/0.1"})
+        try:
+            with urllib.request.urlopen(req, timeout=15) as r:
+                d = json.load(r)
+            rates_cache.update(at=time.time(), rates={**d["rates"], "USD": 1}, date=d["date"])
+        except Exception:
+            if not rates_cache["rates"]:
+                raise HTTPException(502, "Exchange rates are unavailable")
+    return rates_cache
